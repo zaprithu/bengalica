@@ -1,0 +1,79 @@
+---
+import "../styles/global.css";
+import AdminLogin from "../components/AdminLogin.astro";
+---
+
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width" />
+        <meta name="robots" content="noindex, nofollow" />
+        <title>Sign In | Bengalica CMS</title>
+    </head>
+
+    <body>
+        <main class="login-page">
+            <section class="login-panel">
+                <div class="login-brand">
+                    <a href={`${import.meta.env.BASE_URL}`} class="brand-name">
+                        Bengalica
+                    </a>
+                    <span class="brand-subtitle">CENTRE FOR BENGAL STUDIES</span>
+                </div>
+
+                <div class="login-content">
+                    <div class="login-heading">
+                        <span class="eyebrow">EDITORIAL PORTAL</span>
+                        <h1>Welcome back.</h1>
+                        <p>
+                            Sign in to manage articles, categories, and
+                            publications.
+                        </p>
+                    </div>
+
+                    <form id="login-form" class="login-form">
+                        <div class="form-group">
+                            <label for="identifier">Username or email</label>
+                            <input
+                                type="text"
+                                id="identifier"
+                                name="identifier"
+                                placeholder="Enter your username or email"
+                                autocomplete="username"
+                                required
+                            />
+                        </div>
+
+                        <div class="form-group">
+                            <label for="password">Password</label>
+                            <input
+                                type="password"
+                                id="password"
+                                name="password"
+                                placeholder="Enter your password"
+                                autocomplete="current-password"
+                                required
+                            />
+                        </div>
+
+                        <p id="login-error" class="login-error" role="alert"></p>
+
+                        <button type="submit" class="login-button">
+                            Sign in to dashboard
+                            <span aria-hidden="true">→</span>
+                        </button>
+                    </form>
+
+                    <p class="login-note">Authorized personnel only.</p>
+                </div>
+
+                <footer class="login-footer">
+                    <span>Bengalica CMS</span>
+                    <span>© 2026 Bengalica</span>
+                </footer>
+            </section>
+        </main>
+
+        <AdminLogin />
+    </body>
+</html>

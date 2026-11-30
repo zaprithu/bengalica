@@ -20,6 +20,9 @@ pnpm-debug.log*
 .env.*
 !.env.example
 
+# Local authentication cookies
+cookies.txt
+
 # macOS-specific files
 .DS_Store
 
