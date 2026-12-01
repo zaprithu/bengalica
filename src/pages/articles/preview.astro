@@ -65,6 +65,7 @@ import FooterRow from "../../components/FooterRow.astro";
     import Underline from "@tiptap/extension-underline";
 
     const API_URL = "https://bengalica-api.vercel.app/api";
+    const baseUrl = import.meta.env.BASE_URL;
 
     const loadingMessage = document.querySelector("#loading-message");
     const articleContent = document.querySelector("#article-content");
@@ -78,6 +79,27 @@ import FooterRow from "../../components/FooterRow.astro";
     const bodyElement = document.querySelector("#article-body");
 
     const articleId = new URLSearchParams(window.location.search).get("id");
+
+    function getToken() {
+        const token = sessionStorage.getItem("bengalica_token");
+
+        if (!token) {
+            window.location.href = `${baseUrl}/admin/login/`;
+            return null;
+        }
+
+        return token;
+    }
+
+    function handleUnauthorized(response) {
+        if (response.status === 401) {
+            sessionStorage.removeItem("bengalica_token");
+            window.location.href = `${baseUrl}/admin/login/`;
+            return true;
+        }
+
+        return false;
+    }
 
     function showError(message) {
         loadingMessage.textContent = message;
@@ -103,14 +125,24 @@ import FooterRow from "../../components/FooterRow.astro";
             return;
         }
 
+        const token = getToken();
+        if (!token) return;
+
         try {
-            const response = await fetch(`${API_URL}/articles/${encodeURIComponent(articleId)}`, {
-                credentials: "include"
-            });
+            const response = await fetch(
+                `${API_URL}/articles/${encodeURIComponent(articleId)}`,
+                {
+                    headers: {
+                        Authorization: `Bearer ${token}`
+                    }
+                }
+            );
+
+            if (handleUnauthorized(response)) return;
 
             if (!response.ok) {
-                if (response.status === 401 || response.status === 403) {
-                    throw new Error("Please log in to preview this article.");
+                if (response.status === 403) {
+                    throw new Error("You do not have permission to preview this article.");
                 }
 
                 if (response.status === 404) {
@@ -161,10 +193,11 @@ import FooterRow from "../../components/FooterRow.astro";
                 extensions
             );
 
-            await loadCategories();
+            await loadCategories(token);
 
             loadingMessage.hidden = true;
             articleContent.hidden = false;
+
         } catch (error) {
             showError(
                 error instanceof Error
@@ -174,12 +207,18 @@ import FooterRow from "../../components/FooterRow.astro";
         }
     }
 
-    async function loadCategories() {
+    async function loadCategories(token) {
         try {
             const response = await fetch(
                 `${API_URL}/articles/${encodeURIComponent(articleId)}/categories`,
-                { credentials: "include" }
+                {
+                    headers: {
+                        Authorization: `Bearer ${token}`
+                    }
+                }
             );
+
+            if (handleUnauthorized(response)) return;
 
             if (!response.ok) return;
 
@@ -202,6 +241,7 @@ import FooterRow from "../../components/FooterRow.astro";
 
                 categoriesContainer.appendChild(tag);
             });
+
         } catch (error) {
             console.error("Could not load article categories:", error);
         }

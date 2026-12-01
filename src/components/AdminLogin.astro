@@ -16,7 +16,6 @@
                 headers: {
                     "Content-Type": "application/json"
                 },
-                credentials: "include",
                 body: JSON.stringify({ identifier, password })
             });
 
@@ -29,7 +28,11 @@
                 return;
             }
 
+            // Store the JWT for authenticated API requests
+            sessionStorage.setItem("bengalica_token", data.token);
+
             window.location.href = `${baseUrl}/admin/`;
+
         } catch (error) {
             console.error("Login error:", error);
 

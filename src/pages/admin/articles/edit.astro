@@ -204,11 +204,36 @@ import ArticleCardPreview from "../../../components/ArticleCardPreview.astro";
 
     let article = null;
 
+    // Retrieve the JWT
+    function getToken() {
+        const token = sessionStorage.getItem("bengalica_token");
+
+        if (!token) {
+            window.location.href = `${baseUrl}/admin/login/`;
+            throw new Error("You must be logged in.");
+        }
+
+        return token;
+    }
+
+    // Handle expired or invalid tokens
+    function handleUnauthorized(response) {
+        if (response.status === 401) {
+            sessionStorage.removeItem("bengalica_token");
+            window.location.href = `${baseUrl}/admin/login/`;
+            return true;
+        }
+
+        return false;
+    }
+
+    // Display error messages
     function showError(message) {
         errorElement.textContent = message;
         successElement.textContent = "";
     }
 
+    // Display success messages
     function showSuccess(message) {
         successElement.textContent = message;
         errorElement.textContent = "";
@@ -245,14 +270,20 @@ import ArticleCardPreview from "../../../components/ArticleCardPreview.astro";
         return content;
     }
 
+    // Load the article
     async function loadArticle() {
+        const token = getToken();
+
         const response = await fetch(`${API_URL}/articles/${articleId}`, {
-            credentials: "include"
+            headers: {
+                Authorization: `Bearer ${token}`
+            }
         });
 
-        if (response.status === 401 || response.status === 403) {
-            window.location.href = `${baseUrl}/admin/login/`;
-            return;
+        if (handleUnauthorized(response)) return;
+
+        if (response.status === 403) {
+            throw new Error("You do not have permission to edit this article.");
         }
 
         if (!response.ok) {
@@ -272,21 +303,34 @@ import ArticleCardPreview from "../../../components/ArticleCardPreview.astro";
         statusElement.textContent = article.status || "draft";
         publishButton.hidden = article.status === "published";
     }
+
+    // Open the article preview
     previewButton.addEventListener("click", () => {
         window.open(
             `${baseUrl}/articles/preview/?id=${encodeURIComponent(articleId)}`,
             "_blank"
         );
     });
+
+    // Load available categories and the article's existing assignments
     async function loadCategories() {
+        const token = getToken();
+
+        const headers = {
+            Authorization: `Bearer ${token}`
+        };
+
         const [categoriesResponse, assignmentsResponse] = await Promise.all([
-            fetch(`${API_URL}/categories`, {
-                credentials: "include"
-            }),
-            fetch(`${API_URL}/articles/${articleId}/categories`, {
-                credentials: "include"
-            })
+            fetch(`${API_URL}/categories`, { headers }),
+            fetch(`${API_URL}/articles/${articleId}/categories`, { headers })
         ]);
+
+        if (
+            handleUnauthorized(categoriesResponse) ||
+            handleUnauthorized(assignmentsResponse)
+        ) {
+            return;
+        }
 
         if (!categoriesResponse.ok || !assignmentsResponse.ok) {
             throw new Error("Could not load article categories.");
@@ -337,13 +381,17 @@ import ArticleCardPreview from "../../../components/ArticleCardPreview.astro";
         });
     }
 
+    // Get selected category IDs
     function getSelectedCategoryIds() {
         return Array.from(
             categoriesContainer.querySelectorAll('input[type="checkbox"]:checked')
         ).map((checkbox) => checkbox.value);
     }
 
+    // Save article and category changes
     async function saveArticle() {
+        const token = getToken();
+
         const articleData = {
             title: titleInput.value.trim(),
             slug: slugInput.value.trim(),
@@ -356,11 +404,15 @@ import ArticleCardPreview from "../../../components/ArticleCardPreview.astro";
         const articleResponse = await fetch(`${API_URL}/articles/${articleId}`, {
             method: "PUT",
             headers: {
-                "Content-Type": "application/json"
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token}`
             },
-            credentials: "include",
             body: JSON.stringify(articleData)
         });
+
+        if (handleUnauthorized(articleResponse)) {
+            throw new Error("Your session has expired. Please log in again.");
+        }
 
         const articleResult = await articleResponse.json();
 
@@ -373,14 +425,18 @@ import ArticleCardPreview from "../../../components/ArticleCardPreview.astro";
             {
                 method: "PUT",
                 headers: {
-                    "Content-Type": "application/json"
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`
                 },
-                credentials: "include",
                 body: JSON.stringify({
                     categoryIds: getSelectedCategoryIds()
                 })
             }
         );
+
+        if (handleUnauthorized(categoryResponse)) {
+            throw new Error("Your session has expired. Please log in again.");
+        }
 
         const categoryResult = await categoryResponse.json();
 
@@ -394,6 +450,7 @@ import ArticleCardPreview from "../../../components/ArticleCardPreview.astro";
         article = articleResult.article;
     }
 
+    // Save changes
     form.addEventListener("submit", async (event) => {
         event.preventDefault();
 
@@ -411,6 +468,7 @@ import ArticleCardPreview from "../../../components/ArticleCardPreview.astro";
         }
     });
 
+    // Publish article
     publishButton.addEventListener("click", async () => {
         if (!confirm("Save your changes and publish this article?")) {
             return;
@@ -422,13 +480,21 @@ import ArticleCardPreview from "../../../components/ArticleCardPreview.astro";
         try {
             await saveArticle();
 
+            const token = getToken();
+
             const response = await fetch(
                 `${API_URL}/articles/${articleId}/publish`,
                 {
                     method: "PATCH",
-                    credentials: "include"
+                    headers: {
+                        Authorization: `Bearer ${token}`
+                    }
                 }
             );
+
+            if (handleUnauthorized(response)) {
+                throw new Error("Your session has expired. Please log in again.");
+            }
 
             const data = await response.json();
 
@@ -449,6 +515,7 @@ import ArticleCardPreview from "../../../components/ArticleCardPreview.astro";
         }
     });
 
+    // Delete article
     deleteButton.addEventListener("click", async () => {
         if (!confirm("Are you sure you want to permanently delete this article?")) {
             return;
@@ -458,10 +525,18 @@ import ArticleCardPreview from "../../../components/ArticleCardPreview.astro";
         deleteButton.textContent = "Deleting...";
 
         try {
+            const token = getToken();
+
             const response = await fetch(`${API_URL}/articles/${articleId}`, {
                 method: "DELETE",
-                credentials: "include"
+                headers: {
+                    Authorization: `Bearer ${token}`
+                }
             });
+
+            if (handleUnauthorized(response)) {
+                return;
+            }
 
             const data = await response.json();
 
@@ -477,6 +552,7 @@ import ArticleCardPreview from "../../../components/ArticleCardPreview.astro";
         }
     });
 
+    // Initialize editor
     async function initializeEditor() {
         if (!articleId) {
             showError("No article ID was provided.");
@@ -485,6 +561,10 @@ import ArticleCardPreview from "../../../components/ArticleCardPreview.astro";
 
         try {
             await loadArticle();
+
+            // Stop if authentication redirected the user
+            if (!article) return;
+
             await loadCategories();
         } catch (error) {
             showError(error.message);

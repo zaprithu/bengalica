@@ -2,8 +2,7 @@ const express = require("express");
 const { Pool } = require("pg");
 
 require("dotenv").config();
-const session = require("express-session");
-const pgSession = require("connect-pg-simple")(session);
+const jwt = require("jsonwebtoken");
 const bcrypt = require("bcrypt");
 const cors = require("cors");
 
@@ -26,46 +25,44 @@ app.use(cors({
     origin: [
         "http://localhost:4321",
         "https://zaprithu.github.io"
-    ],
-    credentials: true
+    ]
 }));
 
-// Trust Vercel's proxy so secure cookies work correctly
-app.set("trust proxy", 1);
+// JWT authentication does not use cookies or server-side sessions.
+// Set JWT_SECRET in your local .env file and in Vercel's environment variables.
+if (!process.env.JWT_SECRET) {
+    throw new Error("JWT_SECRET environment variable is required.");
+}
 
-// Middleware to handle user sessions
-app.use(session({
-    store: new pgSession({
-        pool: pool,
-        tableName: "user_sessions",
-        createTableIfMissing: true
-    }),
-    secret: process.env.SESSION_SECRET,
-    resave: false,
-    saveUninitialized: false,
-    cookie: {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
-        maxAge: 1000 * 60 * 60 * 24
-    }
-}));
-
-// Middleware to check if the user is authenticated
+// Middleware to verify the bearer token sent by the frontend
 function requireAuth(req, res, next) {
-    if (!req.session.userId) {
+    const authorization = req.headers.authorization;
+    const token = authorization && authorization.startsWith("Bearer ")
+        ? authorization.slice(7)
+        : null;
+
+    if (!token) {
         return res.status(401).json({
             error: "Authentication required."
         });
     }
 
-    next();
+    try {
+        const payload = jwt.verify(token, process.env.JWT_SECRET);
+        req.userId = payload.userId;
+        req.userRole = payload.userRole;
+        next();
+    } catch (error) {
+        return res.status(401).json({
+            error: "Invalid or expired authentication token."
+        });
+    }
 }
 
 // Middleware to check whether the user has one of the required roles
 function requireRole(...allowedRoles) {
     return (req, res, next) => {
-        if (!req.session.userRole || !allowedRoles.includes(req.session.userRole)) {
+        if (!req.userRole || !allowedRoles.includes(req.userRole)) {
             return res.status(403).json({
                 error: "You do not have permission to perform this action."
             });
@@ -241,8 +238,7 @@ app.delete("/api/categories/:id", ...requireAdmin, async (req, res) => {
              RETURNING *`,
             [categoryId]
         );
-
-        if (result.rows.length === 0) {
+                if (result.rows.length === 0) {
             return res.status(404).json({
                 error: "Category not found"
             });
@@ -287,7 +283,7 @@ app.post("/api/articles", ...requireEditor, async (req, res) => {
                 excerpt,
                 content,
                 author_name,
-                req.session.userId,
+                req.userId,
                 cover_image
             ]
         );
@@ -564,14 +560,13 @@ app.get("/api/public/articles", async (req, res) => {
         });
 
     } catch (error) {
-        console.error("Failed to fetch public articles:", error.message);
+        console.error("Failed to fetch published articles:", error.message);
 
         res.status(500).json({
             error: "Internal server error"
         });
     }
 });
-
 // Public categories assigned to a published article
 
 app.get("/api/public/articles/:id/categories", async (req, res) => {
@@ -762,15 +757,12 @@ app.get("/api/auth/me", requireAuth, async (req, res) => {
             `SELECT id, user_name, email, role
              FROM profiles
              WHERE id = $1`,
-            [req.session.userId]
+            [req.userId]
         );
 
         if (result.rows.length === 0) {
-            return req.session.destroy(() => {
-                res.clearCookie("connect.sid");
-                res.status(401).json({
-                    error: "User account no longer exists."
-                });
+            return res.status(401).json({
+                error: "User account no longer exists."
             });
         }
 
@@ -788,26 +780,10 @@ app.get("/api/auth/me", requireAuth, async (req, res) => {
     }
 });
 
-// Log out the current user and destroy their session
+// JWTs are stateless; the frontend logs out by deleting its stored token.
 app.post("/api/auth/logout", requireAuth, (req, res) => {
-    req.session.destroy((error) => {
-        if (error) {
-            console.error("Logout failed:", error.message);
-
-            return res.status(500).json({
-                error: "Failed to log out."
-            });
-        }
-
-        res.clearCookie("connect.sid", {
-            httpOnly: true,
-            sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
-            secure: process.env.NODE_ENV === "production"
-        });
-
-        res.json({
-            message: "Logout successful!"
-        });
+    res.json({
+        message: "Logout successful!"
     });
 });
 
@@ -849,40 +825,26 @@ app.post("/api/auth/login", async (req, res) => {
             });
         }
 
-        // Create a fresh session after successful authentication
-        req.session.regenerate((error) => {
-            if (error) {
-                console.error("Session creation failed:", error.message);
+        // Sign a JWT after successful authentication. It expires after one hour.
+        const token = jwt.sign(
+            {
+                userId: user.id,
+                userRole: user.role
+            },
+            process.env.JWT_SECRET,
+            { expiresIn: "1h" }
+        );
 
-                return res.status(500).json({
-                    error: "Failed to create session."
-                });
+        res.json({
+            message: "Login successful!",
+            token,
+            user: {
+                id: user.id,
+                user_name: user.user_name,
+                email: user.email,
+                role: user.role
             }
-
-            req.session.userId = user.id;
-            req.session.userRole = user.role;
-
-            req.session.save((error) => {
-                if (error) {
-                    console.error("Session save failed:", error.message);
-
-                    return res.status(500).json({
-                        error: "Failed to save session."
-                    });
-                }
-
-                res.json({
-                    message: "Login successful!",
-                    user: {
-                        id: user.id,
-                        user_name: user.user_name,
-                        email: user.email,
-                        role: user.role
-                    }
-                });
-            });
         });
-
     } catch (error) {
         console.error("Login failed:", error.message);
 
