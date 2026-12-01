@@ -1,0 +1,110 @@
+
+---
+import "../../styles/global.css";
+import AdminDashboard from "../../components/AdminDashboard.astro";
+---
+
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width" />
+        <title>Dashboard | Bengalica</title>
+    </head>
+
+    <body>
+        <div class="admin-layout">
+
+            <aside class="admin-sidebar">
+                <div>
+                    <a href={`${import.meta.env.BASE_URL}`} class="admin-brand">
+                        Bengalica
+                    </a>
+                    <p class="admin-brand-subtitle">Centre for Bengal Studies</p>
+                </div>
+
+                <div class="admin-sidebar-divider"></div>
+
+                <nav>
+                    <p class="admin-nav-label">Workspace</p>
+
+                    <a href="#overview" class="admin-nav-link active">
+                        Overview
+                    </a>
+
+                    <a href={`${import.meta.env.BASE_URL}/admin/articles/`} class="admin-nav-link">
+                        Articles
+                    </a>
+
+                    <a href="#categories" class="admin-nav-link">
+                        Categories
+                    </a>
+                </nav>
+
+                <div class="admin-sidebar-bottom">
+                    <button id="logout-button" class="admin-logout">
+                        Log Out
+                    </button>
+                </div>
+            </aside>
+
+            <main class="admin-main">
+                <header class="admin-topbar">
+                    <span class="admin-breadcrumb">
+                        Bengalica / Administration
+                    </span>
+
+                    <div class="admin-user">
+                        <div class="admin-avatar">B</div>
+                        <div>
+                            <p id="admin-username" class="admin-user-name">Loading...</p>
+                            <p id="admin-role" class="admin-user-role">...</p>
+                        </div>
+                    </div>
+                </header>
+
+                <section id="overview">
+                    <div class="admin-welcome">
+                        <h1 class="admin-heading">Dashboard</h1>
+                        <p class="admin-subheading">
+                            Welcome back. Manage Bengalica's research and publications.
+                        </p>
+                    </div>
+
+                    <h2 class="admin-section-heading">Content Management</h2>
+
+                    <div class="admin-card-grid">
+                        <article id="articles" class="admin-card">
+                            <div class="admin-card-accent"></div>
+                            <h3 class="admin-card-title">Articles</h3>
+                            <p class="admin-card-description">
+                                Create, edit, publish, and manage research articles
+                                and contributions to Bengalica.
+                            </p>
+                        </article>
+
+                        <article id="categories" class="admin-card">
+                            <div class="admin-card-accent"></div>
+                            <h3 class="admin-card-title">Categories</h3>
+                            <p class="admin-card-description">
+                                Organize publications by subject, including history,
+                                linguistics, literature, and culture.
+                            </p>
+                        </article>
+                    </div>
+
+                    <section class="admin-workspace">
+                        <h2 class="admin-section-heading">Your Workspace</h2>
+                        <p>
+                            Your publishing workspace is ready. Article and category
+                            management interfaces will be available here.
+                        </p>
+                    </section>
+
+                    <p id="admin-error" class="admin-error"></p>
+                </section>
+            </main>
+        </div>
+
+        <AdminDashboard />
+    </body>
+</html>

@@ -1,0 +1,362 @@
+---
+import "../../styles/global.css";
+import NavBar from "../../components/NavBar.astro";
+import FooterRow from "../../components/FooterRow.astro";
+
+const baseUrl = import.meta.env.BASE_URL;
+---
+
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Articles | Bengalica</title>
+        <meta
+            name="description"
+            content="Read research and writing from Bengalica, Centre for Bengal Studies."
+        />
+        <link rel="icon" href={`${baseUrl}/favicon.ico`} sizes="any" />
+    </head>
+
+    <body>
+        <NavBar />
+
+        <main class="article-page">
+            <article class="public-article" id="article-container">
+                <p id="loading-message" class="article-message">
+                    Loading article...
+                </p>
+
+                <div id="article-content" hidden>
+                    <div id="article-categories" class="public-article-categories"></div>
+
+                    <h1 id="article-title" class="public-article-title"></h1>
+
+                    <p id="article-excerpt" class="public-article-excerpt"></p>
+
+                    <div class="public-article-meta">
+                        <span id="article-author"></span>
+                        <span class="public-article-meta-divider">·</span>
+                        <time id="article-date"></time>
+                    </div>
+
+                    <img
+                        id="article-cover"
+                        class="public-article-cover"
+                        alt=""
+                        hidden
+                    />
+
+                    <div id="article-body" class="public-article-body"></div>
+                </div>
+            </article>
+        </main>
+
+        <FooterRow />
+    </body>
+</html>
+
+<script>
+    import { generateHTML } from "@tiptap/html";
+    import StarterKit from "@tiptap/starter-kit";
+    import Link from "@tiptap/extension-link";
+    import Image from "@tiptap/extension-image";
+    import Underline from "@tiptap/extension-underline";
+
+    const API_URL = "http://localhost:3000/api";
+
+    const loadingMessage = document.querySelector("#loading-message");
+    const articleContent = document.querySelector("#article-content");
+    const categoriesContainer = document.querySelector("#article-categories");
+
+    const titleElement = document.querySelector("#article-title");
+    const excerptElement = document.querySelector("#article-excerpt");
+    const authorElement = document.querySelector("#article-author");
+    const dateElement = document.querySelector("#article-date");
+    const coverElement = document.querySelector("#article-cover");
+    const bodyElement = document.querySelector("#article-body");
+
+    const articleId = new URLSearchParams(window.location.search).get("id");
+
+    function showError(message) {
+        loadingMessage.textContent = message;
+    }
+
+    function formatDate(dateValue) {
+        if (!dateValue) return "";
+
+        const date = new Date(dateValue);
+
+        if (Number.isNaN(date.getTime())) return "";
+
+        return date.toLocaleDateString("en-US", {
+            year: "numeric",
+            month: "long",
+            day: "numeric"
+        });
+    }
+
+    async function loadArticle() {
+        if (!articleId) {
+            showError("No article ID was provided.");
+            return;
+        }
+
+        try {
+            const response = await fetch(
+                `${API_URL}/public/articles/${encodeURIComponent(articleId)}`
+            );
+
+            if (!response.ok) {
+                if (response.status === 404) {
+                    throw new Error("This article could not be found or has not been published.");
+                }
+
+                throw new Error("Could not load the article. Please try again later.");
+            }
+
+            const data = await response.json();
+            const article = data.article;
+
+            if (!article) {
+                throw new Error("The server did not return an article.");
+            }
+
+            titleElement.textContent = article.title || "Untitled Article";
+            document.title = `${article.title || "Article"} | Bengalica`;
+
+            excerptElement.textContent = article.excerpt || "";
+            excerptElement.hidden = !article.excerpt;
+
+            authorElement.textContent =
+                article.author_name || "Bengalica Contributor";
+
+            const articleDate =
+                article.published_at || article.created_at;
+
+            dateElement.textContent = formatDate(articleDate);
+
+            if (articleDate) {
+                dateElement.setAttribute("datetime", articleDate);
+            }
+
+            if (article.cover_image) {
+                coverElement.src = article.cover_image;
+                coverElement.alt = article.title || "Article cover image";
+                coverElement.hidden = false;
+            }
+
+            const extensions = [
+                StarterKit,
+                Link.configure({
+                    openOnClick: true,
+                    HTMLAttributes: {
+                        target: "_blank",
+                        rel: "noopener noreferrer"
+                    }
+                }),
+                Image,
+                Underline
+            ];
+
+            bodyElement.innerHTML = generateHTML(
+                article.content || { type: "doc", content: [] },
+                extensions
+            );
+
+            await loadCategories();
+
+            loadingMessage.hidden = true;
+            articleContent.hidden = false;
+
+        } catch (error) {
+            console.error("Error loading article:", error);
+
+            showError(
+                error instanceof Error
+                    ? error.message
+                    : "Something went wrong while loading the article."
+            );
+        }
+    }
+
+    async function loadCategories() {
+        try {
+            const response = await fetch(
+                `${API_URL}/public/articles/${encodeURIComponent(articleId)}/categories`
+            );
+
+            if (!response.ok) return;
+
+            const data = await response.json();
+
+            const categories = Array.isArray(data)
+                ? data
+                : data.categories || data.associations || [];
+
+            categoriesContainer.innerHTML = "";
+
+            categories.forEach((item) => {
+                const category = item.category || item;
+
+                if (!category.name) return;
+
+                const tag = document.createElement("span");
+                tag.className = "public-article-category";
+                tag.textContent = category.name;
+
+                categoriesContainer.appendChild(tag);
+            });
+
+        } catch (error) {
+            console.error("Could not load article categories:", error);
+        }
+    }
+
+    loadArticle();
+</script>
+
+<style is:global>
+    .article-page {
+        width: 100%;
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 65px 32px 110px;
+        box-sizing: border-box;
+    }
+
+    .public-article {
+        max-width: 760px;
+        margin: 0 auto;
+    }
+
+    .public-article-categories {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 22px;
+    }
+
+    .public-article-category {
+        padding: 5px 11px;
+        border: 1px solid #d9ded9;
+        border-radius: 3px;
+        color: #526d5b;
+        font-size: 11px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+    }
+
+    .public-article-title {
+        margin: 0 0 20px;
+        color: #344a40;
+        font-family: Georgia, serif;
+        font-size: clamp(36px, 6vw, 58px);
+        font-weight: 500;
+        line-height: 1.12;
+    }
+
+    .public-article-excerpt {
+        margin: 0 0 24px;
+        color: #68776e;
+        font-family: Georgia, serif;
+        font-size: 21px;
+        line-height: 1.6;
+    }
+
+    .public-article-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 34px;
+        color: #778078;
+        font-size: 13px;
+    }
+
+    .public-article-cover {
+        display: block;
+        width: 100%;
+        max-height: 480px;
+        margin-bottom: 42px;
+        object-fit: cover;
+    }
+
+    .public-article-body {
+        color: #34423a;
+        font-family: Georgia, serif;
+        font-size: 18px;
+        line-height: 1.85;
+        overflow-wrap: anywhere;
+    }
+
+    .public-article-body p {
+        margin: 0 0 1.5em;
+    }
+
+    .public-article-body h1,
+    .public-article-body h2,
+    .public-article-body h3 {
+        margin: 1.8em 0 0.7em;
+        color: #344a40;
+        font-family: Georgia, serif;
+        font-weight: 500;
+        line-height: 1.25;
+    }
+
+    .public-article-body h1 { font-size: 2em; }
+    .public-article-body h2 { font-size: 1.6em; }
+    .public-article-body h3 { font-size: 1.3em; }
+
+    .public-article-body ul,
+    .public-article-body ol {
+        margin: 1em 0 1.5em;
+        padding-left: 1.8em;
+    }
+
+    .public-article-body ul { list-style: disc; }
+    .public-article-body ol { list-style: decimal; }
+
+    .public-article-body blockquote {
+        margin: 1.8em 0;
+        padding: 8px 0 8px 22px;
+        border-left: 3px solid #8b9e90;
+        color: #68776e;
+        font-style: italic;
+    }
+
+    .public-article-body a {
+        color: #356c50;
+        text-decoration: underline;
+    }
+
+    .public-article-body img {
+        display: block;
+        max-width: 100%;
+        height: auto;
+        margin: 2em auto;
+    }
+
+    .public-article-body hr {
+        margin: 2em 0;
+        border: 0;
+        border-top: 1px solid #d9ded9;
+    }
+
+    .article-message {
+        padding: 70px 0;
+        color: #68776e;
+        text-align: center;
+    }
+
+    @media (max-width: 600px) {
+        .article-page {
+            padding: 40px 20px 75px;
+        }
+
+        .public-article-body {
+            font-size: 17px;
+        }
+    }
+</style>

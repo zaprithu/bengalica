@@ -1,0 +1,495 @@
+
+---
+import "../../../styles/global.css";
+import AdminDashboard from "../../../components/AdminDashboard.astro";
+import ArticleEditor from "../../../components/ArticleEditor.astro";
+import ArticleCardPreview from "../../../components/ArticleCardPreview.astro";
+---
+
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width" />
+        <meta name="robots" content="noindex, nofollow" />
+        <title>Edit Article | Bengalica CMS</title>
+    </head>
+
+    <body>
+        <div class="admin-layout">
+            <aside class="admin-sidebar">
+                <div>
+                    <a href={`${import.meta.env.BASE_URL}`} class="admin-brand">
+                        Bengalica
+                    </a>
+                    <p class="admin-brand-subtitle">Centre for Bengal Studies</p>
+                </div>
+
+                <div class="admin-sidebar-divider"></div>
+
+                <nav>
+                    <p class="admin-nav-label">Workspace</p>
+
+                    <a href={`${import.meta.env.BASE_URL}/admin/`} class="admin-nav-link">
+                        Overview
+                    </a>
+
+                    <a href={`${import.meta.env.BASE_URL}/admin/articles/`} class="admin-nav-link active">
+                        Articles
+                    </a>
+
+                    <a href={`${import.meta.env.BASE_URL}/admin/#categories`} class="admin-nav-link">
+                        Categories
+                    </a>
+                </nav>
+
+                <div class="admin-sidebar-bottom">
+                    <button id="logout-button" class="admin-logout">
+                        Log Out
+                    </button>
+                </div>
+            </aside>
+
+            <main class="admin-main">
+                <header class="admin-topbar">
+                    <span class="admin-breadcrumb">
+                        Bengalica / Content / Articles / Edit
+                    </span>
+
+                    <div class="admin-user">
+                        <div class="admin-avatar">B</div>
+                        <div>
+                            <p id="admin-username" class="admin-user-name">Loading...</p>
+                            <p id="admin-role" class="admin-user-role">...</p>
+                        </div>
+                    </div>
+                </header>
+
+                <section class="article-editor">
+                    <div class="article-editor-heading">
+                        <div>
+                            <a
+                                href={`${import.meta.env.BASE_URL}/admin/articles/`}
+                                class="article-back-link"
+                            >
+                                Back to Articles
+                            </a>
+
+                            <h1 class="admin-heading">Edit Article</h1>
+                            <p class="admin-subheading">
+                                Update your article's content and settings.
+                            </p>
+                        </div>
+                    </div>
+
+                    <p id="editor-error" class="admin-error" role="alert"></p>
+                    <p id="editor-success" class="admin-success" role="status"></p>
+
+                    <form id="article-form" class="article-editor-layout">
+                        <div class="article-editor-main">
+                            <div class="article-form-card">
+                                <div class="article-field">
+                                    <label for="article-title">Title</label>
+                                    <input type="text" id="article-title" required />
+                                </div>
+
+                                <div class="article-field">
+                                    <label for="article-slug">Slug</label>
+                                    <input type="text" id="article-slug" required />
+                                    <small>The URL-friendly version of the article title.</small>
+                                </div>
+
+                                <div class="article-field">
+                                    <label for="article-excerpt">Excerpt</label>
+                                    <textarea id="article-excerpt" rows="3"></textarea>
+                                </div>
+
+                                <div class="article-field">
+                                    <label>Content</label>
+                                    <ArticleEditor />
+                                </div>
+
+                                <div class="article-field">
+                                    <label for="article-author">Author</label>
+                                    <input type="text" id="article-author" />
+                                </div>
+
+                                <div class="article-field">
+                                    <label for="article-cover">Cover Image URL</label>
+                                    <input type="url" id="article-cover" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <aside class="article-editor-sidebar">
+                            <div class="article-publish-card">
+                                <h2>Publish</h2>
+
+                                <p>
+                                    Status:
+                                    <strong id="article-status">Loading...</strong>
+                                </p>
+
+                                <button
+                                    type="submit"
+                                    class="article-save-button articles-create-button"
+                                    id="save-button"
+                                >
+                                    Save Changes
+                                </button>
+                                
+                                <button
+                                    type="button"
+                                    class="article-preview-button"
+                                    id="preview-button"
+                                >
+                                    Preview Article
+                                </button>
+
+                                <button
+                                    type="button"
+                                    class="article-publish-button"
+                                    id="publish-button"
+                                >
+                                    Publish Article
+                                </button>
+
+                                <button
+                                    type="button"
+                                    class="article-delete-button"
+                                    id="delete-button"
+                                >
+                                    Delete Article
+                                </button>
+                            </div>
+
+                            <div class="article-publish-card">
+                                <h2>Categories</h2>
+
+                                <div id="article-categories" class="article-category-list">
+                                    <p>Loading categories...</p>
+                                </div>
+                            </div>
+                            <ArticleCardPreview />
+                        </aside>
+                    </form>
+                </section>
+            </main>
+        </div>
+
+        <AdminDashboard />
+    </body>
+</html>
+
+<script>
+    const API_URL = "http://localhost:3000/api";
+    const baseUrl = import.meta.env.BASE_URL;
+    const articleId = new URLSearchParams(window.location.search).get("id");
+
+    const form = document.querySelector("#article-form");
+    const titleInput = document.querySelector("#article-title");
+    const slugInput = document.querySelector("#article-slug");
+    const excerptInput = document.querySelector("#article-excerpt");
+    const authorInput = document.querySelector("#article-author");
+    const coverInput = document.querySelector("#article-cover");
+
+    const categoriesContainer = document.querySelector("#article-categories");
+    const statusElement = document.querySelector("#article-status");
+
+    const errorElement = document.querySelector("#editor-error");
+    const successElement = document.querySelector("#editor-success");
+    const previewButton = document.querySelector("#preview-button");
+    const saveButton = document.querySelector("#save-button");
+    const publishButton = document.querySelector("#publish-button");
+    const deleteButton = document.querySelector("#delete-button");
+
+    let article = null;
+
+    function showError(message) {
+        errorElement.textContent = message;
+        successElement.textContent = "";
+    }
+
+    function showSuccess(message) {
+        successElement.textContent = message;
+        errorElement.textContent = "";
+    }
+
+    function setEditorContent(content) {
+        window.dispatchEvent(
+            new CustomEvent("article-editor:set-content", {
+                detail: content || {
+                    type: "doc",
+                    content: [{ type: "paragraph" }]
+                }
+            })
+        );
+    }
+
+    function getEditorContent() {
+        let content = null;
+
+        window.dispatchEvent(
+            new CustomEvent("article-editor:get-content", {
+                detail: {
+                    callback: (editorContent) => {
+                        content = editorContent;
+                    }
+                }
+            })
+        );
+
+        if (!content) {
+            throw new Error("The article editor is not ready.");
+        }
+
+        return content;
+    }
+
+    async function loadArticle() {
+        const response = await fetch(`${API_URL}/articles/${articleId}`, {
+            credentials: "include"
+        });
+
+        if (response.status === 401 || response.status === 403) {
+            window.location.href = `${baseUrl}/admin/login/`;
+            return;
+        }
+
+        if (!response.ok) {
+            throw new Error("Could not load the article.");
+        }
+
+        const data = await response.json();
+        article = data.article;
+
+        titleInput.value = article.title || "";
+        slugInput.value = article.slug || "";
+        excerptInput.value = article.excerpt || "";
+        setEditorContent(article.content);
+        authorInput.value = article.author_name || "";
+        coverInput.value = article.cover_image || "";
+
+        statusElement.textContent = article.status || "draft";
+        publishButton.hidden = article.status === "published";
+    }
+    previewButton.addEventListener("click", () => {
+        window.open(
+            `${baseUrl}/articles/preview/?id=${encodeURIComponent(articleId)}`,
+            "_blank"
+        );
+    });
+    async function loadCategories() {
+        const [categoriesResponse, assignmentsResponse] = await Promise.all([
+            fetch(`${API_URL}/categories`, {
+                credentials: "include"
+            }),
+            fetch(`${API_URL}/articles/${articleId}/categories`, {
+                credentials: "include"
+            })
+        ]);
+
+        if (!categoriesResponse.ok || !assignmentsResponse.ok) {
+            throw new Error("Could not load article categories.");
+        }
+
+        const categoriesData = await categoriesResponse.json();
+        const assignmentsData = await assignmentsResponse.json();
+
+        const categories = Array.isArray(categoriesData)
+            ? categoriesData
+            : categoriesData.categories || [];
+
+        const assignments = Array.isArray(assignmentsData)
+            ? assignmentsData
+            : assignmentsData.associations || assignmentsData.categories || [];
+
+        const selectedIds = new Set(
+            assignments.map((assignment) =>
+                String(
+                    assignment.category_id ??
+                    assignment.categoryId ??
+                    assignment.id
+                )
+            )
+        );
+
+        categoriesContainer.innerHTML = "";
+
+        if (categories.length === 0) {
+            categoriesContainer.textContent = "No categories available.";
+            return;
+        }
+
+        categories.forEach((category) => {
+            const label = document.createElement("label");
+            label.className = "article-category-option";
+
+            const checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.value = category.id;
+            checkbox.checked = selectedIds.has(String(category.id));
+
+            const name = document.createElement("span");
+            name.textContent = category.name;
+
+            label.append(checkbox, name);
+            categoriesContainer.appendChild(label);
+        });
+    }
+
+    function getSelectedCategoryIds() {
+        return Array.from(
+            categoriesContainer.querySelectorAll('input[type="checkbox"]:checked')
+        ).map((checkbox) => checkbox.value);
+    }
+
+    async function saveArticle() {
+        const articleData = {
+            title: titleInput.value.trim(),
+            slug: slugInput.value.trim(),
+            excerpt: excerptInput.value.trim(),
+            content: getEditorContent(),
+            author_name: authorInput.value.trim(),
+            cover_image: coverInput.value.trim() || null
+        };
+
+        const articleResponse = await fetch(`${API_URL}/articles/${articleId}`, {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            credentials: "include",
+            body: JSON.stringify(articleData)
+        });
+
+        const articleResult = await articleResponse.json();
+
+        if (!articleResponse.ok) {
+            throw new Error(articleResult.error || "Failed to save article.");
+        }
+
+        const categoryResponse = await fetch(
+            `${API_URL}/articles/${articleId}/categories`,
+            {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                credentials: "include",
+                body: JSON.stringify({
+                    categoryIds: getSelectedCategoryIds()
+                })
+            }
+        );
+
+        const categoryResult = await categoryResponse.json();
+
+        if (!categoryResponse.ok) {
+            throw new Error(
+                categoryResult.error ||
+                "Article saved, but its categories could not be updated."
+            );
+        }
+
+        article = articleResult.article;
+    }
+
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+
+        saveButton.disabled = true;
+        saveButton.textContent = "Saving...";
+
+        try {
+            await saveArticle();
+            showSuccess("Article changes saved successfully.");
+        } catch (error) {
+            showError(error.message);
+        } finally {
+            saveButton.disabled = false;
+            saveButton.textContent = "Save Changes";
+        }
+    });
+
+    publishButton.addEventListener("click", async () => {
+        if (!confirm("Save your changes and publish this article?")) {
+            return;
+        }
+
+        publishButton.disabled = true;
+        publishButton.textContent = "Publishing...";
+
+        try {
+            await saveArticle();
+
+            const response = await fetch(
+                `${API_URL}/articles/${articleId}/publish`,
+                {
+                    method: "PATCH",
+                    credentials: "include"
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error || "Could not publish article.");
+            }
+
+            article = data.article;
+            statusElement.textContent = article.status;
+            publishButton.hidden = true;
+
+            showSuccess("Article published successfully.");
+        } catch (error) {
+            showError(error.message);
+        } finally {
+            publishButton.disabled = false;
+            publishButton.textContent = "Publish Article";
+        }
+    });
+
+    deleteButton.addEventListener("click", async () => {
+        if (!confirm("Are you sure you want to permanently delete this article?")) {
+            return;
+        }
+
+        deleteButton.disabled = true;
+        deleteButton.textContent = "Deleting...";
+
+        try {
+            const response = await fetch(`${API_URL}/articles/${articleId}`, {
+                method: "DELETE",
+                credentials: "include"
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error || "Could not delete article.");
+            }
+
+            window.location.href = `${baseUrl}/admin/articles/`;
+        } catch (error) {
+            showError(error.message);
+            deleteButton.disabled = false;
+            deleteButton.textContent = "Delete Article";
+        }
+    });
+
+    async function initializeEditor() {
+        if (!articleId) {
+            showError("No article ID was provided.");
+            return;
+        }
+
+        try {
+            await loadArticle();
+            await loadCategories();
+        } catch (error) {
+            showError(error.message);
+        }
+    }
+
+    initializeEditor();
+</script>

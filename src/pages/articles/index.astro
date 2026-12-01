@@ -1,0 +1,511 @@
+---
+import "../../styles/global.css";
+import NavBar from "../../components/NavBar.astro";
+import FooterRow from "../../components/FooterRow.astro";
+
+const baseUrl = import.meta.env.BASE_URL;
+---
+
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Articles | Bengalica</title>
+        <meta
+            name="description"
+            content="Explore articles"
+        />
+        <link rel="icon" href={`${baseUrl}/favicon.ico`} sizes="any" />
+    </head>
+
+    <body>
+        <NavBar />
+
+        <main class="articles-page">
+            <section class="articles-heading">
+                <p class="articles-eyebrow">BENGALICA · CENTRE FOR BENGAL STUDIES</p>
+                <h1>Articles</h1>
+                <p class="articles-intro">
+                    All of our writings
+                </p>
+            </section>
+
+            <section class="articles-content">
+                <div class="articles-toolbar">
+                    <div class="articles-search">
+                        <input
+                            type="search"
+                            id="article-search"
+                            placeholder="Search articles..."
+                            aria-label="Search articles"
+                        />
+                    </div>
+
+                    <div class="articles-filter">
+                        <select id="category-filter" aria-label="Filter by category">
+                            <option value="all">All categories</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="articles-results-info">
+                    <p id="articles-count">Loading articles...</p>
+                </div>
+
+                <div id="articles-grid" class="articles-grid">
+                    <p class="articles-message">Loading articles...</p>
+                </div>
+            </section>
+        </main>
+
+        <FooterRow />
+    </body>
+</html>
+
+<script>
+    const API_URL = "http://localhost:3000/api";
+    const baseUrl = import.meta.env.BASE_URL;
+
+    const articlesGrid = document.querySelector("#articles-grid");
+    const searchInput = document.querySelector("#article-search");
+    const categoryFilter = document.querySelector("#category-filter");
+    const articlesCount = document.querySelector("#articles-count");
+
+    let articles = [];
+
+    function getList(data, key) {
+        if (Array.isArray(data)) return data;
+        if (Array.isArray(data?.[key])) return data[key];
+        return [];
+    }
+
+    function escapeHTML(value) {
+        return String(value ?? "").replace(/[&<>"']/g, character => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#039;"
+        })[character]);
+    }
+
+    function formatDate(dateValue) {
+        if (!dateValue) return "";
+
+        const date = new Date(dateValue);
+
+        if (Number.isNaN(date.getTime())) return "";
+
+        return date.toLocaleDateString("en-US", {
+            year: "numeric",
+            month: "long",
+            day: "numeric"
+        });
+    }
+
+    function getArticleCategories(article) {
+        if (!Array.isArray(article.categories)) return [];
+
+        return article.categories.map(item => {
+            return item.category ?? item;
+        });
+    }
+
+    function populateCategoryFilter(categories) {
+        categories.forEach(category => {
+            const option = document.createElement("option");
+            option.value = String(category.id);
+            option.textContent = category.name;
+            categoryFilter.appendChild(option);
+        });
+    }
+
+    function renderArticles() {
+        const searchTerm = searchInput.value.trim().toLowerCase();
+        const selectedCategory = categoryFilter.value;
+
+        const filteredArticles = articles.filter(article => {
+            const searchableText = [
+                article.title,
+                article.author_name,
+                article.excerpt
+            ].join(" ").toLowerCase();
+
+            const matchesSearch = searchableText.includes(searchTerm);
+
+            const articleCategories = getArticleCategories(article);
+
+            const matchesCategory =
+                selectedCategory === "all" ||
+                articleCategories.some(category =>
+                    String(category.id) === selectedCategory
+                );
+
+            return matchesSearch && matchesCategory;
+        });
+
+        articlesCount.textContent =
+            `${filteredArticles.length} ${filteredArticles.length === 1 ? "article" : "articles"}`;
+
+        articlesGrid.innerHTML = "";
+
+        if (filteredArticles.length === 0) {
+            articlesGrid.innerHTML = `
+                <div class="articles-empty">
+                    <h2>No articles found</h2>
+                    <p>Try changing your search or category filter.</p>
+                </div>
+            `;
+            return;
+        }
+
+        filteredArticles.forEach(article => {
+            const card = document.createElement("article");
+            card.className = "article-card";
+
+            const articleUrl =
+                `${baseUrl}/articles/read/?id=${encodeURIComponent(article.id)}`;
+
+            const categories = getArticleCategories(article);
+
+            const categoryHTML = categories.map(category => `
+                <span class="article-category">
+                    ${escapeHTML(category.name)}
+                </span>
+            `).join("");
+
+            const coverHTML = article.cover_image
+                ? `<img
+                        class="article-card-cover"
+                        src="${escapeHTML(article.cover_image)}"
+                        alt="${escapeHTML(article.title)}"
+                        loading="lazy"
+                    />`
+                : `<div class="article-card-cover article-card-cover-placeholder">
+                        <span>BENGALICA</span>
+                    </div>`;
+
+            card.innerHTML = `
+                <a class="article-card-link" href="${articleUrl}">
+                    ${coverHTML}
+
+                    <div class="article-card-body">
+                        <div class="article-card-categories">
+                            ${categoryHTML}
+                        </div>
+
+                        <h2>${escapeHTML(article.title)}</h2>
+
+                        <p class="article-card-excerpt">
+                            ${escapeHTML(article.excerpt || "")}
+                        </p>
+
+                        <div class="article-card-meta">
+                            <span>${escapeHTML(article.author_name || "Bengalica")}</span>
+                            <span>${escapeHTML(formatDate(
+                                article.published_at || article.created_at
+                            ))}</span>
+                        </div>
+                    </div>
+                </a>
+            `;
+
+            articlesGrid.appendChild(card);
+        });
+    }
+
+    async function loadArticles() {
+        try {
+            const [articlesResponse, categoriesResponse] = await Promise.all([
+                fetch(`${API_URL}/public/articles`),
+                fetch(`${API_URL}/public/categories`)
+            ]);
+
+            if (!articlesResponse.ok) {
+                throw new Error("Unable to load articles.");
+            }
+
+            const articlesData = await articlesResponse.json();
+            const categoriesData = categoriesResponse.ok
+                ? await categoriesResponse.json()
+                : [];
+
+            articles = getList(articlesData, "articles");
+
+            const categories = getList(categoriesData, "categories");
+            populateCategoryFilter(categories);
+
+            // Load category assignments for each article.
+            await Promise.all(articles.map(async article => {
+                try {
+                    const response = await fetch(
+                        `${API_URL}/public/articles/${article.id}/categories`
+                    );
+
+                    if (!response.ok) return;
+
+                    const data = await response.json();
+                    article.categories = getList(data, "categories");
+
+                    if (!article.categories.length) {
+                        article.categories = getList(data, "associations");
+                    }
+                } catch (error) {
+                    console.error(
+                        `Could not load categories for article ${article.id}:`,
+                        error
+                    );
+                }
+            }));
+
+            articles.sort((a, b) =>
+                new Date(b.published_at || b.created_at || 0) -
+                new Date(a.published_at || a.created_at || 0)
+            );
+
+            renderArticles();
+        } catch (error) {
+            console.error("Error loading articles:", error);
+
+            articlesCount.textContent = "";
+
+            articlesGrid.innerHTML = `
+                <div class="articles-empty">
+                    <h2>Unable to load articles</h2>
+                    <p>Please try again later.</p>
+                </div>
+            `;
+        }
+    }
+
+    searchInput.addEventListener("input", renderArticles);
+    categoryFilter.addEventListener("change", renderArticles);
+
+    loadArticles();
+</script>
+
+<style is:global>
+    .articles-page {
+        max-width: 1180px;
+        min-height: 65vh;
+        margin: 0 auto;
+        padding: 75px 32px 100px;
+    }
+
+    .articles-heading {
+        max-width: 720px;
+        margin-bottom: 55px;
+    }
+
+    .articles-eyebrow {
+        margin-bottom: 18px;
+        color: #718477;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 2px;
+    }
+
+    .articles-heading h1 {
+        margin: 0 0 18px;
+        color: #344a40;
+        font-family: "Cormorant SC", serif;
+        font-size: clamp(42px, 6vw, 64px);
+        font-weight: 600;
+    }
+
+    .articles-intro {
+        max-width: 600px;
+        margin: 0;
+        color: #68776e;
+        font-size: 17px;
+        line-height: 1.8;
+    }
+
+    .articles-toolbar {
+        display: flex;
+        gap: 14px;
+        margin-bottom: 25px;
+    }
+
+    .articles-search {
+        flex: 1;
+    }
+
+    .articles-search input,
+    .articles-filter select {
+        width: 100%;
+        height: 44px;
+        padding: 0 14px;
+        border: 1px solid #d9ded9;
+        border-radius: 4px;
+        background: #fff;
+        color: #344a40;
+        font-family: inherit;
+        font-size: 14px;
+    }
+
+    .articles-filter {
+        width: 210px;
+    }
+
+    .articles-results-info {
+        margin-bottom: 18px;
+        color: #849087;
+        font-size: 13px;
+    }
+
+    .articles-results-info p {
+        margin: 0;
+    }
+
+    .articles-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 32px 24px;
+    }
+
+    .article-card {
+        min-width: 0;
+        overflow: hidden;
+        border: 1px solid #e4e8e3;
+        border-radius: 5px;
+        background: #fff;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .article-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 24px rgba(35, 55, 43, 0.08);
+    }
+
+    .article-card-link {
+        display: flex;
+        height: 100%;
+        flex-direction: column;
+        color: inherit;
+        text-decoration: none;
+    }
+
+    .article-card-cover {
+        display: block;
+        width: 100%;
+        height: 205px;
+        object-fit: cover;
+        background: #e9eee9;
+    }
+
+    .article-card-cover-placeholder {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #829487;
+        font-family: "Cormorant SC", serif;
+        font-size: 22px;
+        letter-spacing: 3px;
+    }
+
+    .article-card-body {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        padding: 22px;
+    }
+
+    .article-card-categories {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 13px;
+    }
+
+    .article-category {
+        padding: 4px 8px;
+        border-radius: 3px;
+        background: #edf2ed;
+        color: #526d5b;
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.4px;
+    }
+
+    .article-card-body h2 {
+        margin: 0 0 12px;
+        color: #344a40;
+        font-family: "Cormorant SC", serif;
+        font-size: 25px;
+        font-weight: 600;
+        line-height: 1.25;
+    }
+
+    .article-card-excerpt {
+        display: -webkit-box;
+        overflow: hidden;
+        margin: 0 0 24px;
+        color: #718078;
+        font-size: 14px;
+        line-height: 1.7;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 3;
+    }
+
+    .article-card-meta {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 8px;
+        margin-top: auto;
+        padding-top: 15px;
+        border-top: 1px solid #edf0ed;
+        color: #849087;
+        font-size: 11px;
+    }
+
+    .articles-message,
+    .articles-empty {
+        grid-column: 1 / -1;
+        padding: 55px 20px;
+        color: #718078;
+        text-align: center;
+    }
+
+    .articles-empty h2 {
+        margin: 0 0 10px;
+        color: #344a40;
+        font-family: "Cormorant SC", serif;
+        font-size: 28px;
+    }
+
+    .articles-empty p {
+        margin: 0;
+        font-size: 14px;
+    }
+
+    @media (max-width: 850px) {
+        .articles-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @media (max-width: 580px) {
+        .articles-page {
+            padding: 55px 20px 75px;
+        }
+
+        .articles-toolbar {
+            flex-direction: column;
+        }
+
+        .articles-filter {
+            width: 100%;
+        }
+
+        .articles-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .article-card-cover {
+            height: 220px;
+        }
+    }
+</style>

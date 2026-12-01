@@ -1,0 +1,41 @@
+<script>
+    const baseUrl = import.meta.env.BASE_URL;
+
+    const form = document.querySelector("#login-form") as HTMLFormElement;
+    const errorMessage = document.querySelector("#login-error");
+
+    form?.addEventListener("submit", async (event) => {
+        event.preventDefault();
+
+        const identifier = (document.querySelector("#identifier") as HTMLInputElement).value;
+        const password = (document.querySelector("#password") as HTMLInputElement).value;
+
+        try {
+            const response = await fetch("http://localhost:3000/api/auth/login", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                credentials: "include",
+                body: JSON.stringify({ identifier, password })
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                if (errorMessage) {
+                    errorMessage.textContent = data.error || "Login failed.";
+                }
+                return;
+            }
+
+            window.location.href = `${baseUrl}/admin/`;
+        } catch (error) {
+            console.error("Login error:", error);
+
+            if (errorMessage) {
+                errorMessage.textContent = "Could not connect to the server.";
+            }
+        }
+    });
+</script>

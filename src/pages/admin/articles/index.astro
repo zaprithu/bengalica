@@ -1,0 +1,244 @@
+
+---
+import "../../../styles/global.css";
+import AdminDashboard from "../../../components/AdminDashboard.astro";
+---
+
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width" />
+        <meta name="robots" content="noindex, nofollow" />
+        <title>Articles | Bengalica CMS</title>
+    </head>
+
+    <body>
+        <div class="admin-layout">
+            <aside class="admin-sidebar">
+                <div>
+                    <a href={`${import.meta.env.BASE_URL}`} class="admin-brand">
+                        Bengalica
+                    </a>
+                    <p class="admin-brand-subtitle">Centre for Bengal Studies</p>
+                </div>
+
+                <div class="admin-sidebar-divider"></div>
+
+                <nav>
+                    <p class="admin-nav-label">Workspace</p>
+
+                    <a href={`${import.meta.env.BASE_URL}/admin/`} class="admin-nav-link">
+                        Overview
+                    </a>
+
+                    <a href={`${import.meta.env.BASE_URL}/admin-articles/`} class="admin-nav-link active">
+                        Articles
+                    </a>
+
+                    <a href={`${import.meta.env.BASE_URL}/admin/#categories`} class="admin-nav-link">
+                        Categories
+                    </a>
+                </nav>
+
+                <div class="admin-sidebar-bottom">
+                    <button id="logout-button" class="admin-logout">
+                        Log Out
+                    </button>
+                </div>
+            </aside>
+
+            <main class="admin-main">
+                <header class="admin-topbar">
+                    <span class="admin-breadcrumb">
+                        Bengalica / Content / Articles
+                    </span>
+
+                    <div class="admin-user">
+                        <div class="admin-avatar">B</div>
+                        <div>
+                            <p id="admin-username" class="admin-user-name">Loading...</p>
+                            <p id="admin-role" class="admin-user-role">...</p>
+                        </div>
+                    </div>
+                </header>
+
+                <section class="articles-management">
+                    <div class="articles-page-heading">
+                        <div>
+                            <span class="eyebrow">CONTENT MANAGEMENT</span>
+                            <h1 class="admin-heading">Articles</h1>
+                            <p class="admin-subheading">
+                                Manage research, contributions, and publications.
+                            </p>
+                        </div>
+
+                        <a
+                            href={`${import.meta.env.BASE_URL}/admin/articles/new/`}
+                            class="articles-create-button"
+                        >
+                            + New Article
+                        </a>
+                    </div>
+
+                    <div class="articles-toolbar">
+                        <input
+                            type="search"
+                            id="article-search"
+                            placeholder="Search articles..."
+                            aria-label="Search articles"
+                        />
+
+                        <select id="article-status" aria-label="Filter by status">
+                            <option value="all">All statuses</option>
+                            <option value="draft">Draft</option>
+                            <option value="published">Published</option>
+                            <option value="archived">Archived</option>
+                        </select>
+                    </div>
+
+                    <div class="articles-table-container">
+                        <table class="articles-table">
+                            <thead>
+                                <tr>
+                                    <th>Article</th>
+                                    <th>Author</th>
+                                    <th>Status</th>
+                                    <th>Last Updated</th>
+                                </tr>
+                            </thead>
+                            <tbody id="articles-list">
+                                <tr>
+                                    <td colspan="4" class="articles-message">
+                                        Loading articles...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <p id="articles-error" class="admin-error"></p>
+                    <p id="articles-count" class="articles-count"></p>
+                </section>
+            </main>
+        </div>
+
+        <AdminDashboard />
+    </body>
+</html>
+
+<script>
+    const API_URL = "http://localhost:3000/api";
+    const baseUrl = import.meta.env.BASE_URL;
+
+    const articlesList = document.querySelector("#articles-list");
+    const searchInput = document.querySelector("#article-search") as HTMLInputElement;
+    const statusFilter = document.querySelector("#article-status") as HTMLSelectElement;
+    const errorElement = document.querySelector("#articles-error");
+    const countElement = document.querySelector("#articles-count");
+
+    let articles: any[] = [];
+
+    async function loadArticles() {
+        try {
+            const response = await fetch(`${API_URL}/articles`, {
+                credentials: "include"
+            });
+
+            if (!response.ok) {
+                throw new Error("Could not load articles.");
+            }
+
+            const data = await response.json();
+
+            articles = Array.isArray(data)
+                ? data
+                : data.articles ?? data.data ?? [];
+
+            renderArticles();
+        } catch (error) {
+            console.error("Failed to load articles:", error);
+
+            if (articlesList) {
+                articlesList.innerHTML = `
+                    <tr>
+                        <td colspan="4" class="articles-message">
+                            Could not load articles. Make sure the backend is running.
+                        </td>
+                    </tr>
+                `;
+            }
+        }
+    }
+
+    function renderArticles() {
+        if (!articlesList) return;
+
+        const searchTerm = searchInput.value.toLowerCase();
+        const selectedStatus = statusFilter.value;
+
+        const filteredArticles = articles.filter((article) => {
+            const matchesSearch =
+                (article.title ?? "").toLowerCase().includes(searchTerm) ||
+                (article.author_name ?? "").toLowerCase().includes(searchTerm);
+
+            const matchesStatus =
+                selectedStatus === "all" ||
+                article.status === selectedStatus;
+
+            return matchesSearch && matchesStatus;
+        });
+
+        articlesList.innerHTML = "";
+
+        if (filteredArticles.length === 0) {
+            articlesList.innerHTML = `
+                <tr>
+                    <td colspan="4" class="articles-message">
+                        No articles found.
+                    </td>
+                </tr>
+            `;
+        }
+
+        filteredArticles.forEach((article) => {
+            const row = document.createElement("tr");
+
+            const titleCell = document.createElement("td");
+            const titleLink = document.createElement("a");
+
+            titleLink.href = `${baseUrl}/admin/articles/edit/?id=${encodeURIComponent(article.id)}`;
+            titleLink.textContent = article.title || "Untitled";
+            titleLink.className = "article-edit-link";
+
+            titleCell.appendChild(titleLink);
+
+            const authorCell = document.createElement("td");
+            authorCell.textContent = article.author_name || "—";
+
+            const statusCell = document.createElement("td");
+            const status = document.createElement("span");
+            status.className = `article-status status-${article.status || "draft"}`;
+            status.textContent = article.status || "draft";
+            statusCell.appendChild(status);
+
+            const dateCell = document.createElement("td");
+            const date = article.updated_at || article.created_at;
+            dateCell.textContent = date
+                ? new Date(date).toLocaleDateString()
+                : "—";
+
+            row.append(titleCell, authorCell, statusCell, dateCell);
+            articlesList.appendChild(row);
+        });
+
+        if (countElement) {
+            countElement.textContent =
+                `Showing ${filteredArticles.length} of ${articles.length} articles`;
+        }
+    }
+
+    searchInput.addEventListener("input", renderArticles);
+    statusFilter.addEventListener("change", renderArticles);
+
+    loadArticles();
+</script>
