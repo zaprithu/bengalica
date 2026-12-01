@@ -15,7 +15,7 @@
 
             // Redirect to login if the session is invalid
             if (response.status === 401) {
-                window.location.href = `${baseUrl}/admin-login/`;
+                window.location.href = `${baseUrl}/admin/login/`;
                 return;
             }
 
@@ -55,7 +55,7 @@
                 throw new Error("Logout failed.");
             }
 
-            window.location.href = `${baseUrl}/admin-login/`;
+            window.location.href = `${baseUrl}/admin/login/`;
 
         } catch (error) {
             console.error("Logout failed:", error);

@@ -1,7 +1,7 @@
 
 ---
-import "../styles/global.css";
-import AdminDashboard from "../components/AdminDashboard.astro";
+import "../../styles/global.css";
+import AdminDashboard from "../../components/AdminDashboard.astro";
 ---
 
 <html lang="en">
@@ -31,7 +31,7 @@ import AdminDashboard from "../components/AdminDashboard.astro";
                         Overview
                     </a>
 
-                    <a href="#articles" class="admin-nav-link">
+                    <a href={`${import.meta.env.BASE_URL}/admin/articles/`} class="admin-nav-link">
                         Articles
                     </a>
 

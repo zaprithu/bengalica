@@ -1,3 +1,6 @@
+---
+const baseUrl = import.meta.env.BASE_URL;
+---
 
 <header class="bg-white pl-2 md:pl-8 py-3 md:py-0 sticky top-0 z-50 shadow-md">
   <nav class="flex justify-between items-center max-w-8xl mx-auto">
@@ -5,12 +8,12 @@
     <!-- Desktop Navbar -->
     <div class="flex my-auto items-center gap-4">
       <img
-        src="/bengalica/images/Bengalica_icon.png"
+        src={`${baseUrl}/images/Bengalica_icon.png`}
         alt="Bengalica emblem"
         class="w-20 h-20 md:w-25 md:h-25 rounded-full object-cover border-2 border-bengalica-gold"
       />
       <div class="mx-auto my-auto">
-        <a href="/bengalica/" class="font-brand text-bengalica text-3xl sm:text-4xl md:text-5xl">
+        <a href={`${baseUrl}/`} class="font-brand text-bengalica text-3xl sm:text-4xl md:text-5xl">
           Bengalica
         </a>
         <h2 class="text-bengalica-gold text-xs md:text-lg py-2 tracking-wide">
@@ -22,16 +25,16 @@
     <div class="hidden md:flex">
       <ul class="flex items-center font-sans text-xl">
         <li class="px-15 py-10 md:py-12.5 hover:bg-bengalica-light/65 ease-in-out transition-all duration-300">
-          <a href="/bengalica/" class="inline-block font-semibold text-xl text-bengalica-ink hover:text-bengalica-gold hover:scale-120 ease-in-out transition-all duration-100">Home</a>
+          <a href={`${baseUrl}/`} class="inline-block font-semibold text-xl text-bengalica-ink hover:text-bengalica-gold hover:scale-120 ease-in-out transition-all duration-100">Home</a>
         </li>
         <li class="px-15 py-10 md:py-12.5 hover:bg-bengalica-light/65 ease-in-out transition-all duration-300">
-          <a href="/bengalica/about" class="inline-block font-semibold text-xl text-bengalica-ink hover:text-bengalica-gold hover:scale-120 ease-in-out transition-all duration-100">About</a>
+          <a href={`${baseUrl}/about/`} class="inline-block font-semibold text-xl text-bengalica-ink hover:text-bengalica-gold hover:scale-120 ease-in-out transition-all duration-100">About</a>
         </li>
         <li class="px-15 py-10 md:py-12.5 hover:bg-bengalica-light/65 ease-in-out transition-all duration-300">
-          <a href="/bengalica/articles" class="inline-block font-semibold text-xl text-bengalica-ink hover:text-bengalica-gold hover:scale-120 ease-in-out transition-all duration-100">Articles</a>
+          <a href={`${baseUrl}/articles/`} class="inline-block font-semibold text-xl text-bengalica-ink hover:text-bengalica-gold hover:scale-120 ease-in-out transition-all duration-100">Articles</a>
         </li>
         <li class="px-15 py-10 md:py-12.5 hover:bg-bengalica-light/65 ease-in-out transition-all duration-300">
-          <a href="/bengalica/contact" class="inline-block font-semibold text-xl text-bengalica-ink hover:text-bengalica-gold hover:scale-120 ease-in-out transition-all duration-100">Contact</a>
+          <a href={`${baseUrl}/contact/`} class="inline-block font-semibold text-xl text-bengalica-ink hover:text-bengalica-gold hover:scale-120 ease-in-out transition-all duration-100">Contact</a>
         </li>
       </ul>
     </div>
@@ -54,25 +57,25 @@
       class="hidden absolute top-full left-0 w-full bg-white shadow-lg border-t border-[#C9D0C7] flex flex-col items-center md:hidden"
     >
       <li class="w-full text-center border-b border-bengalica-dark/10 hover:bg-bengalica-light ease-in-out transition-all duration-100">
-        <a href="/bengalica/" class="block py-4 text-2xl font-semibold text-bengalica-ink hover:text-bengalica-gold hover:scale-105 ease-in-out transition-all duration-200">
+        <a href={`${baseUrl}/`} class="block py-4 text-2xl font-semibold text-bengalica-ink hover:text-bengalica-gold hover:scale-105 ease-in-out transition-all duration-200">
           Home
         </a>
       </li>
 
       <li class="w-full text-center border-b border-bengalica-dark/10 hover:bg-bengalica-light/40 ease-in-out transition-all duration-100">
-        <a href="/bengalica/about" class="block py-4 text-2xl font-semibold text-bengalica-ink hover:text-bengalica-gold hover:scale-105 ease-in-out transition-all duration-200">
+        <a href={`${baseUrl}/about/`} class="block py-4 text-2xl font-semibold text-bengalica-ink hover:text-bengalica-gold hover:scale-105 ease-in-out transition-all duration-200">
           About
         </a>
       </li>
 
       <li class="w-full text-center border-b border-bengalica-dark/10 hover:bg-bengalica-light/40 ease-in-out transition-all duration-100">
-        <a href="/bengalica/articles" class="block py-4 text-2xl font-semibold text-bengalica-ink hover:text-bengalica-gold hover:scale-105 ease-in-out transition-all duration-200">
+        <a href={`${baseUrl}/articles/`} class="block py-4 text-2xl font-semibold text-bengalica-ink hover:text-bengalica-gold hover:scale-105 ease-in-out transition-all duration-200">
           Articles
         </a>
       </li>
 
       <li class="w-full text-center border-b border-bengalica-dark/10 hover:bg-bengalica-light/40 ease-in-out transition-all duration-100">
-        <a href="/bengalica/contact" class="block py-4 text-2xl font-semibold text-bengalica-ink hover:text-bengalica-gold hover:scale-105 ease-in-out transition-all duration-200">
+        <a href={`${baseUrl}/contact/`} class="block py-4 text-2xl font-semibold text-bengalica-ink hover:text-bengalica-gold hover:scale-105 ease-in-out transition-all duration-200">
           Contact
         </a>
       </li>

@@ -1,0 +1,380 @@
+---
+import "../../../styles/global.css";
+import AdminDashboard from "../../../components/AdminDashboard.astro";
+import ArticleEditor from "../../../components/ArticleEditor.astro";
+import ArticleCardPreview from "../../../components/ArticleCardPreview.astro";
+---
+
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width" />
+        <meta name="robots" content="noindex, nofollow" />
+        <title>New Article | Bengalica CMS</title>
+    </head>
+
+    <body>
+        <div class="admin-layout">
+            <aside class="admin-sidebar">
+                <div>
+                    <a href={`${import.meta.env.BASE_URL}/`} class="admin-brand">
+                        Bengalica
+                    </a>
+                    <p class="admin-brand-subtitle">Centre for Bengal Studies</p>
+                </div>
+
+                <div class="admin-sidebar-divider"></div>
+
+                <nav>
+                    <p class="admin-nav-label">Workspace</p>
+                    <a href={`${import.meta.env.BASE_URL}/admin/`} class="admin-nav-link">
+                        Overview
+                    </a>
+                    <a href={`${import.meta.env.BASE_URL}/admin/articles/`} class="admin-nav-link active">
+                        Articles
+                    </a>
+                    <a href={`${import.meta.env.BASE_URL}/admin/#categories`} class="admin-nav-link">
+                        Categories
+                    </a>
+                </nav>
+
+                <div class="admin-sidebar-bottom">
+                    <button id="logout-button" class="admin-logout">
+                        Log Out
+                    </button>
+                </div>
+            </aside>
+
+            <main class="admin-main">
+                <header class="admin-topbar">
+                    <span class="admin-breadcrumb">
+                        Bengalica / Content / Articles / New Article
+                    </span>
+
+                    <div class="admin-user">
+                        <div class="admin-avatar">B</div>
+                        <div>
+                            <p id="admin-username" class="admin-user-name">Loading...</p>
+                            <p id="admin-role" class="admin-user-role">...</p>
+                        </div>
+                    </div>
+                </header>
+
+                <section class="article-editor">
+                    <div class="article-editor-heading">
+                        <div>
+                            <span class="eyebrow">CONTENT MANAGEMENT</span>
+                            <h1 class="admin-heading">New Article</h1>
+                            <p class="admin-subheading">
+                                Create a new research article or contribution.
+                            </p>
+                        </div>
+
+                        <a
+                            href={`${import.meta.env.BASE_URL}/admin/articles/`}
+                            class="article-cancel-button"
+                        >
+                            Cancel
+                        </a>
+                    </div>
+
+                    <form id="article-form">
+                        <div class="article-editor-layout">
+                            <div class="article-editor-main">
+                                <div class="article-form-card">
+                                    <div class="article-field">
+                                        <label for="title">Article title</label>
+                                        <input
+                                            type="text"
+                                            id="title"
+                                            placeholder="Enter the article title"
+                                            required
+                                        />
+                                    </div>
+
+                                    <div class="article-field">
+                                        <label for="slug">URL slug</label>
+                                        <input
+                                            type="text"
+                                            id="slug"
+                                            placeholder="article-url-slug"
+                                            required
+                                        />
+                                        <p class="article-field-help">
+                                            Generated automatically from the title. You can edit it.
+                                        </p>
+                                    </div>
+
+                                    <div class="article-field">
+                                        <label for="excerpt">Excerpt</label>
+                                        <textarea
+                                            id="excerpt"
+                                            rows="3"
+                                            placeholder="Write a short summary of the article..."
+                                        ></textarea>
+                                    </div>
+                                    
+
+                                    <div class="article-field">
+                                        <label>Article content</label>
+                                        <ArticleEditor />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <aside class="article-editor-sidebar">
+                                <div class="article-form-card">
+                                    <h2>Publication details</h2>
+
+                                    <div class="article-field">
+                                        <label for="author-name">Author / Byline</label>
+                                        <input
+                                            type="text"
+                                            id="author-name"
+                                            placeholder="Author's name"
+                                            required
+                                        />
+                                    </div>
+
+                                    <div class="article-field">
+                                        <label for="cover-image">Cover image URL</label>
+                                        <input
+                                            type="url"
+                                            id="cover-image"
+                                            placeholder="https://..."
+                                        />
+                                    </div>
+                                </div>
+
+                                <div class="article-form-card">
+                                    <h2>Categories</h2>
+                                    <p class="article-field-help">
+                                        Select the subjects that apply to this article.
+                                    </p>
+                                    <div id="category-options" class="article-category-list">
+                                        Loading categories...
+                                    </div>
+                                </div>
+                                <ArticleCardPreview />
+                                <div class="article-form-card article-publish-card">
+                                    <p class="article-draft-label">STATUS</p>
+                                    <span class="article-draft-status">Draft</span>
+                                    <p class="article-field-help">
+                                        The article will be saved as a draft.
+                                    </p>
+
+                                    <button
+                                        type="submit"
+                                        id="save-article-button"
+                                        class="articles-create-button article-save-button"
+                                    >
+                                        Save Draft
+                                    </button>
+
+                                    <p id="article-form-error" class="article-form-error"></p>
+                                </div>
+                            </aside>
+                        </div>
+                    </form>
+                </section>
+            </main>
+        </div>
+
+        <AdminDashboard />
+    </body>
+</html>
+
+<script>
+    const API_URL = "http://localhost:3000/api";
+
+    const form = document.querySelector("#article-form") as HTMLFormElement;
+    const titleInput = document.querySelector("#title") as HTMLInputElement;
+    const slugInput = document.querySelector("#slug") as HTMLInputElement;
+    const categoryOptions = document.querySelector("#category-options");
+    const errorElement = document.querySelector("#article-form-error");
+    const saveButton = document.querySelector("#save-article-button") as HTMLButtonElement;
+
+    let slugWasEdited = false;
+
+    function createSlug(value: string) {
+        return value
+            .toLowerCase()
+            .trim()
+            .normalize("NFKD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .replace(/[^a-z0-9]+/g, "-")
+            .replace(/^-+|-+$/g, "");
+    }
+
+    titleInput.addEventListener("input", () => {
+        if (!slugWasEdited) {
+            slugInput.value = createSlug(titleInput.value);
+        }
+    });
+
+    slugInput.addEventListener("input", () => {
+        slugWasEdited = true;
+    });
+
+    async function loadCategories() {
+        try {
+            const response = await fetch(`${API_URL}/categories`, {
+                credentials: "include"
+            });
+
+            if (!response.ok) {
+                throw new Error("Could not load categories.");
+            }
+
+            const data = await response.json();
+            const categories = Array.isArray(data)
+                ? data
+                : data.categories ?? [];
+
+            if (!categoryOptions) return;
+
+            categoryOptions.innerHTML = "";
+
+            categories.forEach((category: { id: string; name: string }) => {
+                const label = document.createElement("label");
+                label.className = "article-category-option";
+
+                const checkbox = document.createElement("input");
+                checkbox.type = "checkbox";
+                checkbox.name = "categories";
+                checkbox.value = category.id;
+
+                const text = document.createElement("span");
+                text.textContent = category.name;
+
+                label.append(checkbox, text);
+                categoryOptions.appendChild(label);
+            });
+
+            if (categories.length === 0) {
+                categoryOptions.textContent = "No categories available.";
+            }
+        } catch (error) {
+            console.error(error);
+            if (categoryOptions) {
+                categoryOptions.textContent = "Could not load categories.";
+            }
+        }
+    }
+
+    function getEditorContent() {
+        let content = null;
+
+        window.dispatchEvent(
+            new CustomEvent("article-editor:get-content", {
+                detail: {
+                    callback: (editorContent) => {
+                        content = editorContent;
+                    }
+                }
+            })
+        );
+
+        if (!content) {
+            throw new Error("The article editor is not ready.");
+        }
+
+        return content;
+    }
+
+    function editorHasText(content: any): boolean {
+        if (!content) return false;
+
+        if (content.type === "text" && content.text?.trim()) {
+            return true;
+        }
+
+        return Array.isArray(content.content)
+            && content.content.some((node: any) => editorHasText(node));
+    }
+
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+
+        if (errorElement) errorElement.textContent = "";
+
+        const selectedCategories = Array.from(
+            document.querySelectorAll<HTMLInputElement>(
+                'input[name="categories"]:checked'
+            )
+        ).map(checkbox => checkbox.value);
+
+        saveButton.disabled = true;
+        saveButton.textContent = "Saving...";
+
+        try {
+            const content = getEditorContent();
+
+            if (!editorHasText(content)) {
+                throw new Error("Please write some article content before saving.");
+            }
+
+            const article = {
+                title: titleInput.value.trim(),
+                slug: slugInput.value.trim(),
+                excerpt: (document.querySelector("#excerpt") as HTMLTextAreaElement).value.trim(),
+                content,
+                author_name: (document.querySelector("#author-name") as HTMLInputElement).value.trim(),
+                cover_image: (document.querySelector("#cover-image") as HTMLInputElement).value.trim() || null
+            };
+
+            const response = await fetch(`${API_URL}/articles`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                credentials: "include",
+                body: JSON.stringify(article)
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error || data.message || "Could not save article.");
+            }
+
+            const articleId = data.article?.id ?? data.id;
+
+            if (!articleId) {
+                throw new Error("Article was created, but the server response did not include its ID.");
+            }
+
+            if (selectedCategories.length > 0) {
+                const categoryResponse = await fetch(
+                    `${API_URL}/articles/${articleId}/categories`,
+                    {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        credentials: "include",
+                        body: JSON.stringify({ categoryIds: selectedCategories })
+                    }
+                );
+
+                if (!categoryResponse.ok) {
+                    throw new Error("Article saved, but assigning categories failed.");
+                }
+            }
+
+            window.location.href = `${import.meta.env.BASE_URL}/admin/articles/`;
+        } catch (error) {
+            console.error("Article creation failed:", error);
+
+            if (errorElement) {
+                errorElement.textContent =
+                    error instanceof Error ? error.message : "Something went wrong.";
+            }
+
+            saveButton.disabled = false;
+            saveButton.textContent = "Save Draft";
+        }
+    });
+
+    loadCategories();
+</script>
