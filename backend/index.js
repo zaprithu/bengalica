@@ -23,9 +23,15 @@ app.use(express.json());
 
 // Frontend-backend communications
 app.use(cors({
-    origin: "http://localhost:4321",
+    origin: [
+        "http://localhost:4321",
+        "https://zaprithu.github.io"
+    ],
     credentials: true
 }));
+
+// Trust Vercel's proxy so secure cookies work correctly
+app.set("trust proxy", 1);
 
 // Middleware to handle user sessions
 app.use(session({
@@ -39,8 +45,8 @@ app.use(session({
     saveUninitialized: false,
     cookie: {
         httpOnly: true,
-        secure: false,
-        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
         maxAge: 1000 * 60 * 60 * 24
     }
 }));
@@ -795,8 +801,8 @@ app.post("/api/auth/logout", requireAuth, (req, res) => {
 
         res.clearCookie("connect.sid", {
             httpOnly: true,
-            sameSite: "lax",
-            secure: false
+            sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+            secure: process.env.NODE_ENV === "production"
         });
 
         res.json({
@@ -939,7 +945,12 @@ app.get("/api/public/articles/:id", async (req, res) => {
     }
 });
 
-// Start Express server
-app.listen(PORT, () => {
-    console.log(`Bengalica API running on port ${PORT}`);
-});
+// Start the server when running locally
+if (require.main === module) {
+    app.listen(PORT, () => {
+        console.log(`Bengalica API running on port ${PORT}`);
+    });
+}
+
+// Export Express app for Vercel
+module.exports = app;
