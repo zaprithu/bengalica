@@ -484,6 +484,260 @@ app.delete("/api/articles/:id", ...requireEditor, async (req, res) => {
     }
 });
 
+// Event CRUD endpoints
+
+// Create an event
+app.post("/api/events", ...requireEditor, async (req, res) => {
+    try {
+        const {
+            title,
+            description,
+            starts_at,
+            ends_at,
+            location,
+            event_url,
+            cover_image
+        } = req.body;
+
+        if (!title || !title.trim() || !starts_at) {
+            return res.status(400).json({
+                error: "Event title and start date/time are required."
+            });
+        }
+
+        if (isNaN(Date.parse(starts_at))) {
+            return res.status(400).json({
+                error: "Invalid event start date/time."
+            });
+        }
+
+        if (ends_at && isNaN(Date.parse(ends_at))) {
+            return res.status(400).json({
+                error: "Invalid event end date/time."
+            });
+        }
+
+        const result = await pool.query(
+            `INSERT INTO events
+                (title, description, starts_at, ends_at,
+                 location, event_url, cover_image)
+             VALUES ($1, $2, $3, $4, $5, $6, $7)
+             RETURNING *`,
+            [
+                title.trim(),
+                description || null,
+                starts_at,
+                ends_at || null,
+                location || null,
+                event_url || null,
+                cover_image || null
+            ]
+        );
+
+        res.status(201).json({
+            message: "Event created successfully!",
+            event: result.rows[0]
+        });
+
+    } catch (error) {
+        console.error("Failed to create event:", error.message);
+
+        if (error.code === "23514") {
+            return res.status(400).json({
+                error: "The event end time cannot be before its start time."
+            });
+        }
+
+        res.status(500).json({
+            error: "Internal server error"
+        });
+    }
+});
+
+// Fetch all events for the admin panel
+app.get("/api/events", ...requireEditor, async (req, res) => {
+    try {
+        const result = await pool.query(
+            `SELECT * FROM events
+             ORDER BY starts_at ASC`
+        );
+
+        res.json({
+            message: "Events fetched successfully!",
+            events: result.rows
+        });
+
+    } catch (error) {
+        console.error("Failed to fetch events:", error.message);
+
+        res.status(500).json({
+            error: "Internal server error"
+        });
+    }
+});
+
+// Fetch one event for editing
+app.get("/api/events/:id", ...requireEditor, async (req, res) => {
+    try {
+        const result = await pool.query(
+            "SELECT * FROM events WHERE id = $1",
+            [req.params.id]
+        );
+
+        if (result.rows.length === 0) {
+            return res.status(404).json({
+                error: "Event not found."
+            });
+        }
+
+        res.json({
+            message: "Event fetched successfully!",
+            event: result.rows[0]
+        });
+
+    } catch (error) {
+        console.error("Failed to fetch event:", error.message);
+
+        res.status(500).json({
+            error: "Internal server error"
+        });
+    }
+});
+
+// Update an event
+app.put("/api/events/:id", ...requireEditor, async (req, res) => {
+    try {
+        const {
+            title,
+            description,
+            starts_at,
+            ends_at,
+            location,
+            event_url,
+            cover_image
+        } = req.body;
+
+        if (!title || !title.trim() || !starts_at) {
+            return res.status(400).json({
+                error: "Event title and start date/time are required."
+            });
+        }
+
+        if (isNaN(Date.parse(starts_at))) {
+            return res.status(400).json({
+                error: "Invalid event start date/time."
+            });
+        }
+
+        if (ends_at && isNaN(Date.parse(ends_at))) {
+            return res.status(400).json({
+                error: "Invalid event end date/time."
+            });
+        }
+
+        const result = await pool.query(
+            `UPDATE events
+             SET title = $1,
+                 description = $2,
+                 starts_at = $3,
+                 ends_at = $4,
+                 location = $5,
+                 event_url = $6,
+                 cover_image = $7,
+                 updated_at = NOW()
+             WHERE id = $8
+             RETURNING *`,
+            [
+                title.trim(),
+                description || null,
+                starts_at,
+                ends_at || null,
+                location || null,
+                event_url || null,
+                cover_image || null,
+                req.params.id
+            ]
+        );
+
+        if (result.rows.length === 0) {
+            return res.status(404).json({
+                error: "Event not found."
+            });
+        }
+
+        res.json({
+            message: "Event updated successfully!",
+            event: result.rows[0]
+        });
+
+    } catch (error) {
+        console.error("Failed to update event:", error.message);
+
+        if (error.code === "23514") {
+            return res.status(400).json({
+                error: "The event end time cannot be before its start time."
+            });
+        }
+
+        res.status(500).json({
+            error: "Internal server error"
+        });
+    }
+});
+
+// Delete an event
+app.delete("/api/events/:id", ...requireEditor, async (req, res) => {
+    try {
+        const result = await pool.query(
+            `DELETE FROM events
+             WHERE id = $1
+             RETURNING *`,
+            [req.params.id]
+        );
+
+        if (result.rows.length === 0) {
+            return res.status(404).json({
+                error: "Event not found."
+            });
+        }
+
+        res.json({
+            message: "Event deleted successfully!",
+            event: result.rows[0]
+        });
+
+    } catch (error) {
+        console.error("Failed to delete event:", error.message);
+
+        res.status(500).json({
+            error: "Internal server error"
+        });
+    }
+});
+
+// Public upcoming events — no authentication required
+app.get("/api/public/events", async (req, res) => {
+    try {
+        const result = await pool.query(
+            `SELECT * FROM events
+             WHERE COALESCE(ends_at, starts_at) >= NOW()
+             ORDER BY starts_at ASC`
+        );
+
+        res.json({
+            message: "Upcoming events fetched successfully!",
+            events: result.rows
+        });
+
+    } catch (error) {
+        console.error("Failed to fetch public events:", error.message);
+
+        res.status(500).json({
+            error: "Internal server error"
+        });
+    }
+});
+
 // Article category association CRUD endpoints
 
 app.post("/api/articles/:id/categories", ...requireEditor, async (req, res) => {
