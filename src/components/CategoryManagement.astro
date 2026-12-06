@@ -1,0 +1,382 @@
+
+<section id="categories" class="admin-workspace">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+        <div>
+            <h2 class="admin-section-heading mb-1">Categories</h2>
+            <p class="text-sm text-gray-500">
+                Organize publications by subject.
+            </p>
+        </div>
+        <span id="category-permission" class="text-xs text-gray-500"></span>
+    </div>
+
+    <!-- Create / Edit Form -->
+    <form id="category-form" class="bg-[#F7F8F7] border border-[#E5E9E5] rounded-md p-5 mb-7">
+        <h3 id="category-form-heading" class="font-semibold text-[#203A35] mb-4">
+            Add a category
+        </h3>
+
+        <input type="hidden" id="category-id" />
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="article-field">
+                <label for="category-name">Category name</label>
+                <input
+                    type="text"
+                    id="category-name"
+                    placeholder="e.g. History"
+                    required
+                />
+            </div>
+
+            <div class="article-field">
+                <label for="category-slug">Slug</label>
+                <input
+                    type="text"
+                    id="category-slug"
+                    placeholder="e.g. history"
+                    required
+                />
+            </div>
+        </div>
+
+        <div class="article-field">
+            <label for="category-description">Description</label>
+            <textarea
+                id="category-description"
+                rows="3"
+                placeholder="A short description of this category..."
+            ></textarea>
+        </div>
+
+        <div class="flex flex-wrap gap-3">
+            <button
+                type="submit"
+                id="category-submit"
+                class="articles-create-button"
+            >
+                Add category
+            </button>
+
+            <button
+                type="button"
+                id="category-cancel"
+                class="hidden px-5 py-3 border border-gray-300 rounded text-sm text-gray-600 hover:bg-gray-100"
+            >
+                Cancel
+            </button>
+        </div>
+
+        <p id="category-form-error" class="admin-error"></p>
+        <p id="category-form-success" class="admin-success"></p>
+    </form>
+
+    <!-- Category List -->
+    <div class="flex items-center justify-between mb-4">
+        <h3 class="font-semibold text-[#203A35]">Existing categories</h3>
+        <span id="category-count" class="text-xs text-gray-500"></span>
+    </div>
+
+    <div class="articles-table-container">
+        <table class="articles-table">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Slug</th>
+                    <th>Description</th>
+                    <th id="category-actions-heading">Actions</th>
+                </tr>
+            </thead>
+            <tbody id="category-list">
+                <tr>
+                    <td colspan="4" class="articles-message">
+                        Loading categories...
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <p id="category-list-error" class="admin-error"></p>
+</section>
+
+<script>
+    const API_URL = "https://bengalica-api.vercel.app/api";
+    const baseUrl = import.meta.env.BASE_URL;
+
+    const form = document.querySelector("#category-form");
+    const formHeading = document.querySelector("#category-form-heading");
+    const categoryIdInput = document.querySelector("#category-id");
+    const nameInput = document.querySelector("#category-name");
+    const slugInput = document.querySelector("#category-slug");
+    const descriptionInput = document.querySelector("#category-description");
+    const submitButton = document.querySelector("#category-submit");
+    const cancelButton = document.querySelector("#category-cancel");
+    const formError = document.querySelector("#category-form-error");
+    const formSuccess = document.querySelector("#category-form-success");
+    const categoryList = document.querySelector("#category-list");
+    const categoryCount = document.querySelector("#category-count");
+    const listError = document.querySelector("#category-list-error");
+    const permissionLabel = document.querySelector("#category-permission");
+    const actionsHeading = document.querySelector("#category-actions-heading");
+
+    let categories = [];
+    let isAdmin = false;
+
+    function getToken() {
+        const token = sessionStorage.getItem("bengalica_token");
+
+        if (!token) {
+            window.location.href = `${baseUrl}/admin/login/`;
+            return null;
+        }
+
+        return token;
+    }
+
+    async function apiRequest(path, options = {}) {
+        const token = getToken();
+
+        if (!token) {
+            throw new Error("Authentication required.");
+        }
+
+        const response = await fetch(`${API_URL}${path}`, {
+            ...options,
+            headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token}`,
+                ...options.headers
+            }
+        });
+
+        if (response.status === 401) {
+            sessionStorage.removeItem("bengalica_token");
+            window.location.href = `${baseUrl}/admin/login/`;
+            throw new Error("Your session has expired. Please log in again.");
+        }
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Something went wrong.");
+        }
+
+        return data;
+    }
+
+    function resetForm() {
+        form.reset();
+        categoryIdInput.value = "";
+        formHeading.textContent = "Add a category";
+        submitButton.textContent = "Add category";
+        cancelButton.classList.add("hidden");
+        formError.textContent = "";
+        formSuccess.textContent = "";
+    }
+
+    function editCategory(category) {
+        categoryIdInput.value = category.id;
+        nameInput.value = category.name ?? "";
+        slugInput.value = category.slug ?? "";
+        descriptionInput.value = category.description ?? "";
+
+        formHeading.textContent = "Edit category";
+        submitButton.textContent = "Save changes";
+        cancelButton.classList.remove("hidden");
+
+        formError.textContent = "";
+        formSuccess.textContent = "";
+
+        form.scrollIntoView({ behavior: "smooth", block: "center" });
+        nameInput.focus();
+    }
+
+    function renderCategories() {
+        categoryList.replaceChildren();
+
+        if (categories.length === 0) {
+            const row = document.createElement("tr");
+            const cell = document.createElement("td");
+
+            cell.colSpan = 4;
+            cell.className = "articles-message";
+            cell.textContent = "No categories have been created yet.";
+
+            row.appendChild(cell);
+            categoryList.appendChild(row);
+        }
+
+        categories.forEach((category) => {
+            const row = document.createElement("tr");
+
+            const nameCell = document.createElement("td");
+            const name = document.createElement("strong");
+            name.textContent = category.name;
+            nameCell.appendChild(name);
+
+            const slugCell = document.createElement("td");
+            slugCell.textContent = category.slug;
+
+            const descriptionCell = document.createElement("td");
+            descriptionCell.textContent = category.description || "—";
+
+            const actionsCell = document.createElement("td");
+
+            if (isAdmin) {
+                const actions = document.createElement("div");
+                actions.className = "flex flex-wrap gap-3";
+
+                const editButton = document.createElement("button");
+                editButton.type = "button";
+                editButton.textContent = "Edit";
+                editButton.className = "text-sm text-[#0E5F71] hover:underline";
+
+                editButton.addEventListener("click", () => {
+                    editCategory(category);
+                });
+
+                const deleteButton = document.createElement("button");
+                deleteButton.type = "button";
+                deleteButton.textContent = "Delete";
+                deleteButton.className = "text-sm text-[#A13D35] hover:underline";
+
+                deleteButton.addEventListener("click", () => {
+                    deleteCategory(category);
+                });
+
+                actions.append(editButton, deleteButton);
+                actionsCell.appendChild(actions);
+            } else {
+                actionsCell.textContent = "—";
+            }
+
+            row.append(nameCell, slugCell, descriptionCell, actionsCell);
+            categoryList.appendChild(row);
+        });
+
+        categoryCount.textContent =
+            `${categories.length} ${categories.length === 1 ? "category" : "categories"}`;
+    }
+
+    async function loadCategories() {
+        try {
+            listError.textContent = "";
+
+            const data = await apiRequest("/categories");
+
+            categories = data.categories ?? [];
+            renderCategories();
+        } catch (error) {
+            console.error("Failed to load categories:", error);
+            listError.textContent = error.message;
+        }
+    }
+
+    async function deleteCategory(category) {
+        const confirmed = window.confirm(
+            `Are you sure you want to delete "${category.name}"?`
+        );
+
+        if (!confirmed) return;
+
+        try {
+            listError.textContent = "";
+
+            await apiRequest(`/categories/${category.id}`, {
+                method: "DELETE"
+            });
+
+            if (categoryIdInput.value === category.id) {
+                resetForm();
+            }
+
+            await loadCategories();
+        } catch (error) {
+            console.error("Failed to delete category:", error);
+            listError.textContent = error.message;
+        }
+    }
+
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+
+        if (!isAdmin) return;
+
+        formError.textContent = "";
+        formSuccess.textContent = "";
+
+        const categoryId = categoryIdInput.value;
+
+        const categoryData = {
+            name: nameInput.value.trim(),
+            slug: slugInput.value.trim(),
+            description: descriptionInput.value.trim()
+        };
+
+        if (!categoryData.name || !categoryData.slug) {
+            formError.textContent = "Name and slug are required.";
+            return;
+        }
+
+        submitButton.disabled = true;
+        submitButton.textContent = "Saving...";
+
+        try {
+            if (categoryId) {
+                await apiRequest(`/categories/${categoryId}`, {
+                    method: "PUT",
+                    body: JSON.stringify(categoryData)
+                });
+
+                formSuccess.textContent = "Category updated successfully!";
+            } else {
+                await apiRequest("/categories", {
+                    method: "POST",
+                    body: JSON.stringify(categoryData)
+                });
+
+                formSuccess.textContent = "Category created successfully!";
+            }
+
+            resetForm();
+            formSuccess.textContent = categoryId
+                ? "Category updated successfully!"
+                : "Category created successfully!";
+
+            await loadCategories();
+        } catch (error) {
+            console.error("Failed to save category:", error);
+            formError.textContent = error.message;
+        } finally {
+            submitButton.disabled = false;
+            submitButton.textContent = categoryIdInput.value
+                ? "Save changes"
+                : "Add category";
+        }
+    });
+
+    cancelButton.addEventListener("click", resetForm);
+
+    async function initialize() {
+        try {
+            const data = await apiRequest("/auth/me");
+            isAdmin = data.user.role === "admin";
+
+            if (!isAdmin) {
+                form.classList.add("hidden");
+                actionsHeading.textContent = "Actions";
+                permissionLabel.textContent = "View-only access";
+            } else {
+                permissionLabel.textContent = "Administrator access";
+            }
+
+            await loadCategories();
+        } catch (error) {
+            console.error("Category manager initialization failed:", error);
+            listError.textContent = error.message;
+        }
+    }
+
+    initialize();
+</script>

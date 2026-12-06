@@ -2,6 +2,8 @@
 ---
 import "../../styles/global.css";
 import AdminDashboard from "../../components/AdminDashboard.astro";
+import CategoryManagement from "../../components/CategoryManagement.astro";
+import EventManagement from "../../components/EventManagement.astro";
 ---
 
 <html lang="en">
@@ -37,6 +39,10 @@ import AdminDashboard from "../../components/AdminDashboard.astro";
 
                     <a href="#categories" class="admin-nav-link">
                         Categories
+                    </a>
+
+                    <a href="#events" class="admin-nav-link">
+                        Events
                     </a>
                 </nav>
 
@@ -82,7 +88,7 @@ import AdminDashboard from "../../components/AdminDashboard.astro";
                             </p>
                         </article>
 
-                        <article id="categories" class="admin-card">
+                        <article class="admin-card">
                             <div class="admin-card-accent"></div>
                             <h3 class="admin-card-title">Categories</h3>
                             <p class="admin-card-description">
@@ -92,13 +98,9 @@ import AdminDashboard from "../../components/AdminDashboard.astro";
                         </article>
                     </div>
 
-                    <section class="admin-workspace">
-                        <h2 class="admin-section-heading">Your Workspace</h2>
-                        <p>
-                            Your publishing workspace is ready. Article and category
-                            management interfaces will be available here.
-                        </p>
-                    </section>
+                    <CategoryManagement />
+
+                    <EventManagement />
 
                     <p id="admin-error" class="admin-error"></p>
                 </section>

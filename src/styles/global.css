@@ -1181,3 +1181,12 @@ main {
     color: #718078;
     text-align: center;
 }
+
+#upcoming-events-list {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+#upcoming-events-list::-webkit-scrollbar {
+    display: none;
+}

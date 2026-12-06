@@ -1,0 +1,242 @@
+
+<section class="bg-bengalica-paper/50 px-6 py-16 md:py-24">
+    <div class="max-w-6xl mx-auto">
+        <div class="mb-12">
+            <p class="text-bengalica-gold uppercase tracking-[0.2em] font-semibold mb-4">
+                What's Happening
+            </p>
+
+            <h2 class="font-brand text-bengalica-ink text-4xl sm:text-5xl md:text-6xl">
+                Upcoming Events
+            </h2>
+
+            <p class="text-gray-500 leading-8 mt-4 max-w-xl">
+                Lectures, discussions, gatherings, and other events organized by Bengalica.
+            </p>
+        </div>
+
+        <div
+            id="upcoming-events-list"
+            class="flex gap-8 overflow-x-auto snap-x snap-mandatory pb-6"
+        >
+            <p class="text-gray-500">Loading upcoming events...</p>
+        </div>
+
+        <div
+            id="events-scrollbar"
+            class="relative w-full h-2 bg-[#ECEFE8] rounded-full mt-4 cursor-pointer"
+        >
+            <div
+                id="events-scrollbar-thumb"
+                class="absolute top-0 left-0 h-2 bg-[#0E5F71] rounded-full cursor-grab touch-none"
+                style="width: 30px;"
+            ></div>
+        </div>
+    </div>
+</section>
+
+<script>
+    // ((testing)) const API_URL = "http://localhost:3000/api";
+    const API_URL = "https://bengalica-api.vercel.app/api";
+
+    const eventsContainer = document.querySelector("#upcoming-events-list") as HTMLDivElement;
+    const scrollbar = document.querySelector("#events-scrollbar") as HTMLDivElement;
+    const scrollbarThumb = document.querySelector("#events-scrollbar-thumb") as HTMLDivElement;
+
+    let isDragging = false;
+    let pointerOffset = 0;
+
+    function updateScrollbar() {
+        const visibleWidth = eventsContainer.clientWidth;
+        const totalWidth = eventsContainer.scrollWidth;
+        const trackWidth = scrollbar.clientWidth;
+
+        if (totalWidth <= visibleWidth) {
+            scrollbar.style.display = "none";
+            return;
+        }
+
+        scrollbar.style.display = "block";
+
+        const thumbWidth = Math.max(
+            30,
+            (visibleWidth / totalWidth) * trackWidth
+        );
+
+        const maxThumbPosition = trackWidth - thumbWidth;
+        const scrollRatio =
+            eventsContainer.scrollLeft / (totalWidth - visibleWidth);
+
+        scrollbarThumb.style.width = `${thumbWidth}px`;
+        scrollbarThumb.style.left = `${scrollRatio * maxThumbPosition}px`;
+    }
+
+    function moveThumb(clientX: number) {
+        const rect = scrollbar.getBoundingClientRect();
+        const thumbWidth = scrollbarThumb.offsetWidth;
+        const maxThumbPosition = scrollbar.clientWidth - thumbWidth;
+
+        if (maxThumbPosition <= 0) return;
+
+        const position = Math.max(
+            0,
+            Math.min(
+                maxThumbPosition,
+                clientX - rect.left - pointerOffset
+            )
+        );
+
+        const ratio = position / maxThumbPosition;
+
+        eventsContainer.scrollLeft =
+            ratio * (eventsContainer.scrollWidth - eventsContainer.clientWidth);
+    }
+
+    // Keep the custom scrollbar synchronized with the event list.
+    eventsContainer.addEventListener("scroll", updateScrollbar);
+    window.addEventListener("resize", updateScrollbar);
+
+    // Clicking the track moves the thumb toward the clicked position.
+    scrollbar.addEventListener("pointerdown", (event) => {
+        if (event.target === scrollbarThumb) return;
+
+        pointerOffset = scrollbarThumb.offsetWidth / 2;
+        moveThumb(event.clientX);
+    });
+
+    // Start dragging the thumb.
+    scrollbarThumb.addEventListener("pointerdown", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+
+        isDragging = true;
+
+        const thumbRect = scrollbarThumb.getBoundingClientRect();
+        pointerOffset = event.clientX - thumbRect.left;
+
+        scrollbarThumb.setPointerCapture(event.pointerId);
+        scrollbarThumb.style.cursor = "grabbing";
+    });
+
+    // Move the event list continuously with the pointer.
+    scrollbarThumb.addEventListener("pointermove", (event) => {
+        if (!isDragging) return;
+
+        moveThumb(event.clientX);
+    });
+
+    function stopDragging() {
+        isDragging = false;
+        scrollbarThumb.style.cursor = "grab";
+    }
+
+    scrollbarThumb.addEventListener("pointerup", stopDragging);
+    scrollbarThumb.addEventListener("pointercancel", stopDragging);
+
+    function formatDate(value: string) {
+        return new Date(value).toLocaleString(undefined, {
+            dateStyle: "long",
+            timeStyle: "short"
+        });
+    }
+
+    async function loadUpcomingEvents() {
+        try {
+            const response = await fetch(`${API_URL}/public/events`);
+
+            if (!response.ok) {
+                throw new Error("Could not load upcoming events.");
+            }
+
+            const data = await response.json();
+            const events = data.events ?? [];
+
+            eventsContainer.innerHTML = "";
+
+            if (events.length === 0) {
+                eventsContainer.innerHTML = `
+                    <p class="text-gray-500">
+                        There are currently no upcoming events. Please check back later.
+                    </p>
+                `;
+
+                updateScrollbar();
+                return;
+            }
+
+            events.forEach((event: {
+                id: string;
+                title: string;
+                description: string | null;
+                starts_at: string;
+                ends_at: string | null;
+                location: string | null;
+                event_url: string | null;
+                cover_image: string | null;
+            }) => {
+                const card = document.createElement("article");
+
+                card.className =
+                    "border border-[#C9D0C7] bg-bengalica-light overflow-hidden flex-none w-full md:w-[calc(50%-1rem)] snap-start";
+
+                if (event.cover_image) {
+                    const image = document.createElement("img");
+                    image.src = event.cover_image;
+                    image.alt = event.title;
+                    image.className = "w-full h-56 object-cover";
+                    card.appendChild(image);
+                }
+
+                const content = document.createElement("div");
+                content.className = "p-7";
+
+                const date = document.createElement("p");
+                date.className = "text-bengalica text-sm font-semibold mb-3";
+                date.textContent = formatDate(event.starts_at);
+
+                const title = document.createElement("h3");
+                title.className =
+                    "font-brand text-bengalica-ink text-3xl font-semibold mb-3";
+                title.textContent = event.title;
+
+                const description = document.createElement("p");
+                description.className = "text-gray-600 leading-7 mb-4";
+                description.textContent = event.description || "";
+
+                const location = document.createElement("p");
+                location.className = "text-gray-500 text-sm mb-5";
+                location.textContent =
+                    event.location || "Location to be announced";
+
+                content.append(date, title, description, location);
+
+                if (event.event_url) {
+                    const link = document.createElement("a");
+                    link.href = event.event_url;
+                    link.target = "_blank";
+                    link.rel = "noopener noreferrer";
+                    link.textContent = "Event Details ↗";
+                    link.className =
+                        "inline-block text-bengalica font-semibold hover:underline";
+
+                    content.appendChild(link);
+                }
+
+                card.appendChild(content);
+                eventsContainer.appendChild(card);
+            });
+
+            // Calculate the scrollbar after every card has been added.
+            requestAnimationFrame(updateScrollbar);
+
+        } catch (error) {
+            eventsContainer.textContent =
+                "Unable to load upcoming events at this time.";
+
+            scrollbar.style.display = "none";
+            console.error(error);
+        }
+    }
+
+    loadUpcomingEvents();
+</script>
