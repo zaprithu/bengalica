@@ -3,7 +3,7 @@ import "../../styles/global.css";
 import NavBar from "../../components/NavBar.astro";
 import FooterRow from "../../components/FooterRow.astro";
 
-const baseUrl = import.meta.env.BASE_URL;
+const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 
 <!DOCTYPE html>
@@ -65,7 +65,7 @@ const baseUrl = import.meta.env.BASE_URL;
 
 <script>
     const API_URL = "https://bengalica-api.vercel.app/api";
-    const baseUrl = import.meta.env.BASE_URL;
+    const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, '');
 
     const articlesGrid = document.querySelector("#articles-grid");
     const searchInput = document.querySelector("#article-search");

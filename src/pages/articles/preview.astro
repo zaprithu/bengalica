@@ -65,7 +65,7 @@ import FooterRow from "../../components/FooterRow.astro";
     import Underline from "@tiptap/extension-underline";
 
     const API_URL = "https://bengalica-api.vercel.app/api";
-    const baseUrl = import.meta.env.BASE_URL;
+    const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, '');
 
     const loadingMessage = document.querySelector("#loading-message");
     const articleContent = document.querySelector("#article-content");

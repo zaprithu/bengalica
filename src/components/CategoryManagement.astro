@@ -102,7 +102,7 @@
 
 <script>
     const API_URL = "https://bengalica-api.vercel.app/api";
-    const baseUrl = import.meta.env.BASE_URL;
+    const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, '');
 
     const form = document.querySelector("#category-form");
     const formHeading = document.querySelector("#category-form-heading");

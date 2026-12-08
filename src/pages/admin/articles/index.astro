@@ -17,7 +17,7 @@ import AdminDashboard from "../../../components/AdminDashboard.astro";
         <div class="admin-layout">
             <aside class="admin-sidebar">
                 <div>
-                    <a href={`${import.meta.env.BASE_URL}`} class="admin-brand">
+                    <a href="/" class="admin-brand">
                         Bengalica
                     </a>
                     <p class="admin-brand-subtitle">Centre for Bengal Studies</p>
@@ -28,15 +28,15 @@ import AdminDashboard from "../../../components/AdminDashboard.astro";
                 <nav>
                     <p class="admin-nav-label">Workspace</p>
 
-                    <a href={`${import.meta.env.BASE_URL}/admin/`} class="admin-nav-link">
+                    <a href={`/admin/`} class="admin-nav-link">
                         Overview
                     </a>
 
-                    <a href={`${import.meta.env.BASE_URL}/admin/articles/`} class="admin-nav-link active">
+                    <a href={`/admin/articles/`} class="admin-nav-link active">
                         Articles
                     </a>
 
-                    <a href={`${import.meta.env.BASE_URL}/admin/#categories`} class="admin-nav-link">
+                    <a href={`/admin/#categories/`} class="admin-nav-link">
                         Categories
                     </a>
                 </nav>
@@ -74,7 +74,7 @@ import AdminDashboard from "../../../components/AdminDashboard.astro";
                         </div>
 
                         <a
-                            href={`${import.meta.env.BASE_URL}/admin/articles/new/`}
+                            href={`/admin/articles/new/`}
                             class="articles-create-button"
                         >
                             + New Article
@@ -129,7 +129,7 @@ import AdminDashboard from "../../../components/AdminDashboard.astro";
 
 <script>
     const API_URL = "https://bengalica-api.vercel.app/api";
-    const baseUrl = import.meta.env.BASE_URL;
+    const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, '');
 
     const articlesList = document.querySelector("#articles-list");
     const searchInput = document.querySelector("#article-search") as HTMLInputElement;

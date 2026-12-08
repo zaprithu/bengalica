@@ -3,7 +3,7 @@ import "../../styles/global.css";
 import NavBar from "../../components/NavBar.astro";
 import FooterRow from "../../components/FooterRow.astro";
 
-const baseUrl = import.meta.env.BASE_URL;
+const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 
 <!DOCTYPE html>

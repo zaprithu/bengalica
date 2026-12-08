@@ -1,5 +1,5 @@
 <script>
-    const baseUrl = import.meta.env.BASE_URL;
+    const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, '');
 
     const form = document.querySelector("#login-form") as HTMLFormElement;
     const errorMessage = document.querySelector("#login-error");

@@ -19,7 +19,7 @@ import ArticleCardPreview from "../../../components/ArticleCardPreview.astro";
         <div class="admin-layout">
             <aside class="admin-sidebar">
                 <div>
-                    <a href={`${import.meta.env.BASE_URL}`} class="admin-brand">
+                    <a href={`/`} class="admin-brand">
                         Bengalica
                     </a>
                     <p class="admin-brand-subtitle">Centre for Bengal Studies</p>
@@ -30,15 +30,15 @@ import ArticleCardPreview from "../../../components/ArticleCardPreview.astro";
                 <nav>
                     <p class="admin-nav-label">Workspace</p>
 
-                    <a href={`${import.meta.env.BASE_URL}/admin/`} class="admin-nav-link">
+                    <a href={`/admin/`} class="admin-nav-link">
                         Overview
                     </a>
 
-                    <a href={`${import.meta.env.BASE_URL}/admin/articles/`} class="admin-nav-link active">
+                    <a href={`/admin/articles/`} class="admin-nav-link active">
                         Articles
                     </a>
 
-                    <a href={`${import.meta.env.BASE_URL}/admin/#categories`} class="admin-nav-link">
+                    <a href={`/admin/#categories`} class="admin-nav-link">
                         Categories
                     </a>
                 </nav>
@@ -69,7 +69,7 @@ import ArticleCardPreview from "../../../components/ArticleCardPreview.astro";
                     <div class="article-editor-heading">
                         <div>
                             <a
-                                href={`${import.meta.env.BASE_URL}/admin/articles/`}
+                                href={`/admin/articles/`}
                                 class="article-back-link"
                             >
                                 Back to Articles
@@ -183,7 +183,7 @@ import ArticleCardPreview from "../../../components/ArticleCardPreview.astro";
 
 <script>
     const API_URL = "https://bengalica-api.vercel.app/api";
-    const baseUrl = import.meta.env.BASE_URL;
+    const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, '');
     const articleId = new URLSearchParams(window.location.search).get("id");
 
     const form = document.querySelector("#article-form");

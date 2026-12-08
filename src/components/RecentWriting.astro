@@ -146,7 +146,7 @@
     const link = document.createElement("a");
     link.className = "group";
     link.href =
-      `${import.meta.env.BASE_URL}/articles/read/?id=${encodeURIComponent(article.id)}`;
+      `${import.meta.env.BASE_URL.replace(/\/$/, '')}/articles/read/?id=${encodeURIComponent(article.id)}`
 
     if (article.cover_image) {
       const image = document.createElement("img");
