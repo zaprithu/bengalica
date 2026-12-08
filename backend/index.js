@@ -24,7 +24,9 @@ app.use(express.json());
 app.use(cors({
     origin: [
         "http://localhost:4321",
-        "https://zaprithu.github.io"
+        "https://zaprithu.github.io",
+        "https://bengalica.org",
+        "https://www.bengalica.org"
     ]
 }));
 
