@@ -5,9 +5,7 @@ import tailwindcss from '@tailwindcss/vite';
 
 // https://astro.build/config
 export default defineConfig({
-  site: 'https://zaprithu.github.io',
-  base: '/bengalica',
-  
+  site: 'https://bengalica.org',
   vite: {
     plugins: [tailwindcss()]
   }
