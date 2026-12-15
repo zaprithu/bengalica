@@ -10,7 +10,9 @@ const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, '');
       <img
         src={`/images/Bengalica_icon.png`}
         alt="Bengalica emblem"
-        class="w-20 h-20 md:w-25 md:h-25 rounded-full object-cover border-2 border-bengalica-gold"
+        draggable="false"
+        oncontextmenu="return false"
+        class="w-20 h-20 md:w-25 md:h-25 rounded-full object-cover border-2 border-bengalica-gold select-none pointer-events-none"
       />
       <div class="mx-auto my-auto">
         <a href={`${baseUrl}/`} class="font-brand text-bengalica text-3xl sm:text-4xl md:text-5xl">
