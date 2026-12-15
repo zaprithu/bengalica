@@ -1,16 +1,324 @@
 ---
 import "../styles/global.css";
-import UnderConstruction from "../components/UnderConstruction.astro";
+import NavBar from "../components/NavBar.astro";
+import FooterRow from "../components/FooterRow.astro";
+
+// Replace these examples with actual contributors.
+// Set image to null when no portrait is available.
+// For now, do not change the position, everyone is a contributor until further decisions
+
+// SAMPLE, DO NOT EDIT OR REMOVE, COPY AND PASTE BELOW, MAKING SURE TO ADD A COMMA TO THE PREVIOUS OBJECT IF NECESSARY
+// {
+//     name: "Contributor Name",
+//     position: " Contributor",
+//     image: ../images/contributors/Name_profile.png,
+//     qualifications: " BA, University",
+//     shortBio:
+//         "A brief introduction to the contributor, no more than 180 characters (including spaces). Cut off the section with ellipses",
+//     fullBio:
+//         "Full biography, including the section after the elipses"
+// }
+const contributors = [
+    {
+        name: "Nabil Khan",
+        position: "Contributor",
+        image: '../images/contributors/Nabil_profile.png',
+        qualifications: "MSt in History, University of Oxford",
+        shortBio:
+            "Nabil Khan is a postgraduate historian at the University of Oxford, whose research focuses on precolonial and colonial land revenue systems, agrarian expansion and religious life...",
+        fullBio:
+            "Nabil Khan is a postgraduate historian at the University of Oxford, whose research focuses on precolonial and colonial land revenue systems, agrarian expansion and religious life, particularly among the Muslim communities of Bengal and eastern South Asia. Khan has undertaken archival and oral history work as a research assistant at Queen Mary University of London and was elected as a member of the Royal Historical Society in 2026. He also contributes as a historical research and verification consultant to Tarikh.io, a digital humanities initiative combining classic Islamic source material with interactive mapping and visualisation."
+    },
+    {
+        name: "Thanvir Khan",
+        position: "Contributor",
+        image: '../images/contributors/Thanvir_profile.png',
+        qualifications: "BA in Journalism, University of Westminster",
+        shortBio:
+            "Thanvir Khan is a journalist specialising in international affairs, geopolitics and political reporting, and the Editor-in-Chief of TK Observer...",
+        fullBio:
+            "Thanvir Khan is a journalist specialising in international affairs, geopolitics and political reporting, and the Editor-in-Chief of TK Observer. He is a graduate of the University of Westminster and holds an NCTJ Diploma in Journalism from News Associates, with his journey into journalism beginning as a response to bearing witness to the genocide in Gaza. His work has appeared in outlets including Middle East Monitor, The Londoner, the South East Londoner, Islam21c and S2J News, having published over 100 articles. His reporting and commentary cover British foreign policy, international relations, political accountability, and Muslim civil liberties."
+    },
+    {
+        name: "Zeeshan Ahmed",
+        position: "Contributor",
+        image: '../images/contributors/Zeeshan_profile.png',
+        qualifications: "BA & MSt, Imperial College of London",
+        shortBio:
+            "Zeeshan Ahmed is a mathematician and computer scientist who holds a postgraduate degree from Imperial College London. Inspired by a religious mentor at university...",
+        fullBio:
+            "Zeeshan Ahmed is a mathematician and computer scientist who holds a postgraduate degree from Imperial College London. Inspired by a religious mentor at university, he spent an extended period of time in Sylhet reconnecting with his Bengali roots and learning the local language. He has since shared his experiences through media appearances and lectures at universities and youth organisations. His talks explore the relationship between Islamic identity, cultural roots and family, encouraging the diaspora to understand their purpose, appreciate the responsibilities and rights associated with their lineage, kin and heritage, and develop a deeper connection with their faith."
+    },
+        {
+        name: "Muhtadi Ibnul Shah",
+        position: "Contributor",
+        image: '../images/contributors/Muhtadi_profile.png',
+        qualifications: "BSc, Bangladesh University of Engineering and Technlogy",
+        shortBio:
+            "Muhtadi Ibnul Shah is a mechanical engineer and a graduate of the Bangladesh University of Engineering and Technology (BUET). His industrial experience spans...",
+        fullBio:
+            "Muhtadi Ibnul Shah is a mechanical engineer and a graduate of the Bangladesh University of Engineering and Technology (BUET). His industrial experience spans Bangladesh and the United States, complemented by academic work in thermal-fluid engineering and computational solid mechanics. Beyond engineering, he is an avid reader and writer with an extensive engagement in Bengali literature and historical sites, reflected in his widely read essays and blogs."
+    },
+        {
+        name: "Zahin Hoque",
+        position: "Contributor",
+        image: null,
+        qualifications: "BSc & PhD, University of Michigan",
+        shortBio:
+            "Zahin Hoque is a doctoral researcher at the University of Michigan Department of Linguistics. His research interests span phonetics, morphosyntax, sociolinguistics...",
+        fullBio:
+            "Zahin Hoque is a doctoral researcher at the University of Michigan Department of Linguistics. His research interests span phonetics, morphosyntax, sociolinguistics, language contact, and neurolinguistics with respect to South Asian languages, with a particular focus on the Bengali dialect continuum. Beyond academia, Hoque has served as a Data Science Fellow at the Muslim Public Affairs Council (MPAC), where he applied natural language processing, machine learning and geospatial analytics to research supporting civil rights advocacy and technology policy in order to combat Islamophobia."
+    },
+        {
+        name: "Zonaid Prithu",
+        position: "Tech Administrator",
+        image: '../images/contributors/Zonaid_profile.png',
+        qualifications: "BSc, Universoty of Kansas",
+        shortBio:
+            "Zonaid Prithu is a Software Engineer and graduate of the University of Kansas...",
+        fullBio:
+            "Zonaid Prithu is a Software Engineer and graduate of the University of Kansas. Outside his professional work, he is an avid researcher of Bengali culture and heritage, with a particular interest in historical inscriptions and the development of Bengali language varieties."
+    }
+];
 ---
+
 <!DOCTYPE html>
 <html lang="en">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Bengalica | Centre for Bengal Studies</title>
-        <link rel="icon" href="/favicon.ico" sizes="any" />
-    </head>
-    <body>
-        <UnderConstruction />
-    </body>
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>About | Bengalica – Centre for Bengal Studies</title>
+    <meta
+        name="description"
+        content="Learn about Bengalica, an independent research publication dedicated to the study of Bengal."
+    />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+</head>
+
+<body class="bg-white text-bengalica-dark">
+    <NavBar />
+
+    <main>
+        <!-- About introduction -->
+        <section class=" bg-bengalica items-center text-white mx-auto px-6 md:px-10 pt-20 pb-20">
+            <div class="max-w-6xl mx-auto">
+                <p class="text-sm text-bengalica-gold tracking-[0.2em] uppercase text-bengalica-accent mb-5">
+                    About
+                </p>
+
+                <h1 class="font-serif text-5xl md:text-7xl leading-tight mb-10">
+                    Understanding <span class="italic text-bengalica-gold">Bengalica</span>
+                </h1>
+
+                <div class="grid md:grid-cols-12 gap-10">
+                    <div class="md:col-span-7">
+                        <p class="text-xl font-serif md:text-2xl leading-relaxed">
+                            We are an independent, diaspora-led intellectual organisation dedicated to advancing research, scholarship and public discourse on Bangladesh and the wider Bengal region.
+                        </p>
+                    </div>
+
+                    <div class="md:col-span-5">
+                        <p class="text-base font-serif leading-8 text-gray-100">
+                            Through academic research, publications, critical analysis, and community engagement, we bring together qualified voices and perspectives to examine the region's history, politics, society, culture and future.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Contributors -->
+        <section class="bg-bengalic ">
+            <div class="max-w-6xl mx-auto px-6 md:px-10  mt-16 pt-8 py-5">
+                <div class="mb-12">
+                    <p class="text-sm tracking-[0.2em] uppercase text-bengalica-gold mb-4">
+                        Directory
+                    </p>
+                    <h2 class="font-serif text-4xl md:text-5xl">
+                        Our Contributors
+                    </h2>
+                    <p class="mt-5 max-w-2xl text-gray-700 leading-7">
+                        Bengalica brings together individuals with an interest
+                        in researching, documenting, and writing about Bengal.
+                    </p>
+                </div>
+
+                <div class="grid sm:grid-cols-2 lg:grid-cols-3">
+                    {contributors.map((person, index) => (
+                        <article class="contributor-card flex flex-col hover:bg-bengalica-light/95 ease-in-out transition-all duration-300 px-5 pt-5">
+                            {person.image ? (
+                                <img
+                                    src={person.image}
+                                    alt={person.name}
+                                    class="w-full aspect-[4/5] object-cover"
+                                />
+                            ) : (
+                                <div class="w-full aspect-[4/5] bg-[#DDE1D8] flex items-center justify-center">
+                                    <span class="font-serif text-6xl text-[#87938A]">
+                                        {person.name.charAt(0)}
+                                    </span>
+                                </div>
+                            )}
+
+                            <div class="pt-6 pb-5 flex flex-col flex-1">
+                                <p class="text-xs tracking-[0.15em] uppercase text-bengalica-accent mb-2">
+                                    {person.position}
+                                </p>
+
+                                <h3 class="font-serif text-2xl mb-3">
+                                    {person.name}
+                                </h3>
+
+                                <p class="text-sm leading-7 text-gray-700 mb-5">
+                                    {person.shortBio}
+                                </p>
+
+                                <button
+                                    type="button"
+                                    class="read-more-btn mt-auto self-start text-sm border-b border-bengalica-accent pb-1 hover:text-bengalica-gold ease-in-out transition-all duration-300 transition-colors"
+                                    data-contributor={index}
+                                >
+                                    Read more →
+                                </button>
+                            </div>
+                        </article>
+                    ))}
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Biography modal -->
+    <div
+        id="contributor-modal"
+        class="fixed inset-0 z-[100] hidden items-center justify-center bg-black/60 px-4 py-8 shadow-md"
+        aria-hidden="true"
+    >
+        <div
+            class="relative bg-bengalica-light w-full max-w-4xl max-h-full overflow-y-auto p-8 md:p-12 shadow-xl"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="modal-name"
+        >
+            <button
+                id="modal-close"
+                type="button"
+                aria-label="Close biography"
+                class="absolute top-5 right-5 text-3xl leading-none text-gray-600 hover:text-black"
+            >
+                &times;
+            </button>
+
+            <!-- Name and role -->
+            <div class="mb-8 pr-8">
+                <h2 id="modal-name" class="font-serif text-4xl md:text-5xl mb-1"></h2>
+                <h2 id="modal-qualifications" class=" ml-0.5 text-s tracking-[0.15em] text-bengalica-accent mb-5"></h2>
+                <p id="modal-position" class="text-xs tracking-[0.15em] uppercase text-bengalica-accent"></p>
+            </div>
+
+            <!-- Portrait, divider, and biography -->
+            <div class="flex flex-col md:flex-row gap-8 md:gap-10">
+                <!-- Portrait -->
+                <div
+                    id="modal-image-container"
+                    class="hidden md:w-1/3 shrink-0 justify-center"
+                >
+                    <img
+                        id="modal-image"
+                        src=""
+                        alt=""
+                        class="w-full max-w-[240px] aspect-[4/5] object-cover object-center"
+                    />
+                </div>
+
+                <!-- Vertical divider -->
+                <div class="hidden md:block w-px bg-[#C9D0C7] self-stretch"></div>
+
+                <!-- Full biography -->
+                <div class="flex-1">
+                    <p
+                        id="modal-bio"
+                        class="text-base leading-8 text-gray-700 whitespace-pre-line"
+                    ></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <FooterRow />
+
+    <script>
+        const contributors = JSON.parse(
+            document.getElementById("contributor-data")?.textContent || "[]"
+        );
+
+        const modal = document.getElementById("contributor-modal");
+        const closeButton = document.getElementById("modal-close");
+        const modalName = document.getElementById("modal-name");
+        const modalPosition = document.getElementById("modal-position");
+        const modalQualifications = document.getElementById("modal-qualifications");
+        const modalBio = document.getElementById("modal-bio");
+        const modalImageContainer = document.getElementById("modal-image-container");
+        const modalImage = document.getElementById("modal-image");
+
+        // Contributor data is supplied through the page markup below.
+        const contributorData = [
+            // This is populated from the Astro-rendered contributor elements.
+        ];
+
+        function closeModal() {
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+            modal.setAttribute("aria-hidden", "true");
+            document.body.style.overflow = "";
+        }
+
+        document.querySelectorAll(".read-more-btn").forEach((button) => {
+            button.addEventListener("click", () => {
+                const index = Number(button.dataset.contributor);
+                const person = window.bengalicaContributors[index];
+
+                if (!person) return;
+
+                modalName.textContent = person.name;
+                modalPosition.textContent = person.position;
+                modalQualifications.textContent = person.qualifications;
+                modalBio.textContent = person.fullBio;
+
+                if (person.image) {
+                    modalImage.src = person.image;
+                    modalImage.alt = person.name;
+                    modalImageContainer.classList.remove("hidden");
+                    modalImageContainer.classList.add("flex");
+                } else {
+                    modalImageContainer.classList.add("hidden");
+                    modalImageContainer.classList.remove("flex");
+                    modalImage.src = "";
+                }
+
+                modal.classList.remove("hidden");
+                modal.classList.add("flex");
+                modal.setAttribute("aria-hidden", "false");
+                document.body.style.overflow = "hidden";
+
+                closeButton.focus();
+            });
+        });
+
+        closeButton.addEventListener("click", closeModal);
+
+        modal.addEventListener("click", (event) => {
+            if (event.target === modal) closeModal();
+        });
+
+        document.addEventListener("keydown", (event) => {
+            if (event.key === "Escape" && !modal.classList.contains("hidden")) {
+                closeModal();
+            }
+        });
+    </script>
+
+    <script define:vars={{ contributors }}>
+        window.bengalicaContributors = contributors;
+    </script>
+</body>
 </html>
