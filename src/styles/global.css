@@ -631,6 +631,10 @@ main {
     font-size: 0.75rem;
     text-transform: capitalize;
 }
+.small-caps {
+    font-variant: small-caps;
+    font-size: 0.7em;
+}
 
 .status-draft {
     background: #f4edda;
